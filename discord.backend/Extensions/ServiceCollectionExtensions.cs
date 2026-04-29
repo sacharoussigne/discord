@@ -4,6 +4,7 @@ using Discord.Data;
 using Discord.Errors;
 using Discord.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -95,13 +96,14 @@ public static class ServiceCollectionExtensions
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     context.Response.ContentType = "application/problem+json";
 
-                    var problem = new
+                    var problem = new ProblemDetails
                     {
-                        title = "Unauthorized.",
-                        status = StatusCodes.Status401Unauthorized,
-                        traceId = context.HttpContext.TraceIdentifier,
-                        code = ErrorCodes.Unauthorized
+                        Title = "Unauthorized.",
+                        Status = StatusCodes.Status401Unauthorized
                     };
+
+                    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+                    problem.Extensions["code"] = ErrorCodes.Unauthorized;
 
                     await context.Response.WriteAsync(JsonSerializer.Serialize(problem, new JsonSerializerOptions
                     {
@@ -115,13 +117,14 @@ public static class ServiceCollectionExtensions
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     context.Response.ContentType = "application/problem+json";
 
-                    var problem = new
+                    var problem = new ProblemDetails
                     {
-                        title = "Forbidden.",
-                        status = StatusCodes.Status403Forbidden,
-                        traceId = context.HttpContext.TraceIdentifier,
-                        code = ErrorCodes.Forbidden
+                        Title = "Forbidden.",
+                        Status = StatusCodes.Status403Forbidden
                     };
+
+                    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+                    problem.Extensions["code"] = ErrorCodes.Forbidden;
 
                     await context.Response.WriteAsync(JsonSerializer.Serialize(problem, new JsonSerializerOptions
                     {
@@ -131,7 +134,10 @@ public static class ServiceCollectionExtensions
             };
         });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("AdminOnly", policy => policy.RequireClaim("role", "admin"));
+        });
         return services;
     }
 

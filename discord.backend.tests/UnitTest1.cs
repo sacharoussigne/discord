@@ -113,6 +113,22 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
         Assert.Equal("SERVER_NOT_OWNER", problem?.Code);
     }
 
+    [Fact]
+    public async Task JwtForbidden_WhenMissingRequiredClaim_ReturnsProblemDetailsCode()
+    {
+        using var client = factory.CreateClient();
+
+        var token = await RegisterAndGetAccessToken(client, "not_admin", "not_admin@example.com");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var response = await client.GetAsync("/api/diagnostics/admin");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        var body = await response.Content.ReadAsStringAsync();
+        var problem = JsonSerializer.Deserialize<ProblemDetailsResponse>(body, JsonOptions);
+        Assert.Equal("FORBIDDEN", problem?.Code);
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     private async Task<string> RegisterAndGetAccessToken(HttpClient client, string username, string email)
