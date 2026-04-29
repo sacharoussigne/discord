@@ -1,0 +1,12 @@
+.title-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    min-height: 32px;
+    padding-inline-end: 12px;
+    position: relative;
+    background-color: #2c2d32;
+    color: #fff;
+}

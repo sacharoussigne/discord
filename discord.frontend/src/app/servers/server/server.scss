@@ -1,0 +1,66 @@
+.server {
+  margin: 0.25rem 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.server:hover .nameBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nameBox {
+  display: none;
+  width: max-content;
+  min-width: 50px;
+  padding: 0.3rem 0.8rem;
+  background-color: #111214;
+  position: absolute;
+  left: calc(100% + 0.25rem);
+  border-radius: 6px;
+  color: #f2f3f5;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.server:hover img {
+  border-radius: 18px;
+}
+
+.server img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: all 0.2s ease-out;
+}
+
+.barre {
+  width: 4px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  position: absolute;
+  left: 0;
+  transform: scaleY(0.3);
+  opacity: 0;
+  transition:
+    height 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.server:hover .barre {
+  opacity: 1;
+  height: 24px;
+  transform: scaleY(1);
+}
+
+.barre--placeholder {
+  opacity: 0;
+  height: 24px;
+  transform: scaleY(1);
+}

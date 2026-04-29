@@ -1,0 +1,10 @@
+/* You can add global styles to this file, and also import other style files */
+
+// @use 'tailwindcss';
+
+@import "./sass/variables";
+@import "./sass/base";
+@import "./sass/layout";
+@import "./sass/button";
+@import "./sass/components/auth";
+@import "./sass/typography.scss";

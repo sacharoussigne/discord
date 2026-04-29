@@ -1,0 +1,44 @@
+.contextMenu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 200px;
+    background-color: #1e1f22;
+    border-radius: 4px;
+    box-shadow:
+        0 8px 16px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(0, 0, 0, 0.6);
+    padding: 4px;
+}
+
+.contextMenu__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.contextMenu__item {
+    margin: 0;
+}
+
+.contextMenu__button {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 8px 12px;
+    text-align: left;
+    color: #dbdee1;
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background-color 0.1s ease, color 0.1s ease;
+
+    &:hover {
+        background-color: #5865f2;
+        color: #ffffff;
+    }
+
+    &:active {
+        background-color: #4752c4;
+    }
+}

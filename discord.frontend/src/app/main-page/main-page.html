@@ -1,0 +1,21 @@
+<div class="container">
+
+    <div class="title-bar">
+        <app-title-bar></app-title-bar>
+    </div>
+
+    <div class="content">
+        <div class="servers-and-conversations">
+            <app-servers></app-servers>
+            @if (hasServerSelected) {
+                <app-channels></app-channels>
+            } @else {
+                <app-conversations></app-conversations>
+            }
+        </div>
+
+        <div class="page-content">
+            <router-outlet></router-outlet>
+        </div>
+    </div>
+</div>

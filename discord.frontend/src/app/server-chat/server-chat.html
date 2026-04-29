@@ -1,0 +1,143 @@
+@if (!isLoading() && channel()) {
+<div class="server-chat">
+    <header class="server-chat__header">
+        <div class="server-chat__headerLeft">
+            <span class="server-chat__channelHash">#</span>
+            <h2 class="server-chat__channelName">{{ channelName() }}</h2>
+        </div>
+        <div class="server-chat__headerRight">
+            <button class="server-chat__headerButton" type="button" title="Notifications">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M6.5 10C6.5 7.51472 8.51472 5.5 11 5.5C13.4853 5.5 15.5 7.51472 15.5 10V15.5H6.5V10Z" stroke="currentColor" stroke-width="2"/>
+                    <path d="M11 3V5.5M11 18.5V21M4 11H6.5M15.5 11H18M7.5 4.5L9.25 6.25M12.75 6.25L14.5 4.5M7.5 17.5L9.25 15.75M12.75 15.75L14.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <button class="server-chat__headerButton" type="button" title="Épingler">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2V22M12 2L8 6M12 2L16 6M12 22L8 18M12 22L16 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <button class="server-chat__headerButton" type="button" title="Membres" (click)="toggleMembers()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M17 21V19C17 17.9391 16.5786 16.9217 15.8284 16.1716C15.0783 15.4214 14.0609 15 13 15H5C3.93913 15 2.92172 15.4214 2.17157 16.1716C1.42143 16.9217 1 17.9391 1 19V21M23 21V19C22.9993 18.1137 22.7044 17.2528 22.1614 16.5523C21.6184 15.8519 20.8581 15.3516 20 15.13M16 3.13C16.8604 3.35031 17.623 3.85071 18.1676 4.55232C18.7122 5.25392 19.0078 6.11683 19.0078 7.005C19.0078 7.89318 18.7122 8.75608 18.1676 9.45769C17.623 10.1593 16.8604 10.6597 16 10.88M13 7C13 9.20914 11.2091 11 9 11C6.79086 11 5 9.20914 5 7C5 4.79086 6.79086 3 9 3C11.2091 3 13 4.79086 13 7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <div class="server-chat__headerDivider"></div>
+            <button class="server-chat__headerButton" type="button" title="Rechercher">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+                    <path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <button class="server-chat__headerButton" type="button" title="Filtres">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 6H21M7 12H17M10 18H14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="server-chat__body">
+        <div class="server-chat__messagesWrapper">
+            <div class="server-chat__messages">
+                @for (message of messages(); track message.id; let i = $index) {
+                    @if (shouldShowDateSeparator(i)) {
+                        <div class="server-chat__dateSeparator">
+                            <span class="server-chat__dateSeparatorLine"></span>
+                            <span class="server-chat__dateSeparatorText">{{ formatDate(message.timestamp) }}</span>
+                            <span class="server-chat__dateSeparatorLine"></span>
+                        </div>
+                    }
+                    <div class="server-chat__message" [class.server-chat__message--grouped]="!shouldShowAuthorHeader(i)">
+                        @if (shouldShowAuthorHeader(i)) {
+                            <img class="server-chat__avatar" [src]="message.author.avatar" [alt]="message.author.username" />
+                        } @else {
+                            <div class="server-chat__avatarPlaceholder"></div>
+                        }
+                        <div class="server-chat__messageContent">
+                            @if (shouldShowAuthorHeader(i)) {
+                                <div class="server-chat__messageHeader">
+                                    <span class="server-chat__authorName">{{ message.author.username }}</span>
+                                    @if (message.author.bot) {
+                                        <span class="server-chat__botBadge">BOT</span>
+                                    }
+                                    <span class="server-chat__timestamp">{{ formatTime(message.timestamp) }}</span>
+                                </div>
+                            }
+                            <div class="server-chat__messageText">
+                                {{ message.content }}
+                                @if (message.edited) {
+                                    <span class="server-chat__edited">(modifié)</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="server-chat__inputWrapper">
+                <form class="server-chat__inputForm" (ngSubmit)="sendMessage()">
+                    <div class="server-chat__inputContainer">
+                        <button class="server-chat__inputButton" type="button" title="Ajouter un fichier">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 15V3M12 3L8 7M12 3L16 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 17L2 19C2 20.1046 2.89543 21 4 21L20 21C21.1046 21 22 20.1046 22 19L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <input
+                            class="server-chat__input"
+                            type="text"
+                            placeholder="Écrire un message dans #{{ channelName() }}"
+                            [(ngModel)]="messageInput"
+                            name="messageInput"
+                        />
+                        <button class="server-chat__inputButton" type="button" title="Émojis">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2"/>
+                                <path d="M8 14C8 14 9.5 16 12 16C14.5 16 16 14 16 14M9 9H9.01M15 9H15.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (showMembers()) {
+            <aside class="server-chat__members">
+                <div class="server-chat__membersHeader">
+                    <span class="server-chat__membersTitle">Membres du serveur</span>
+                    <span class="server-chat__membersCount">{{ members().length }}</span>
+                </div>
+
+                <div class="server-chat__membersList">
+                    @if (isLoadingMembers()) {
+                        <div class="server-chat__membersLoading">
+                            <div class="spinner"></div>
+                            <span>Chargement des membres...</span>
+                        </div>
+                    } @else {
+                        @for (member of members(); track member.id) {
+                            <div class="server-chat__memberItem">
+                                <div class="server-chat__memberAvatar">
+                                    {{ member.username.charAt(0) | uppercase }}
+                                </div>
+                                <div class="server-chat__memberInfo">
+                                    <span class="server-chat__memberName">{{ member.username }}</span>
+                                    <span class="server-chat__memberSub">{{ member.email }}</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </aside>
+        }
+    </div>
+</div>
+} @else {
+<div class="server-chat server-chat--loading">
+    <div class="server-chat__loadingSpinner">
+        <div class="spinner"></div>
+        <p>Chargement du channel...</p>
+    </div>
+</div>
+}

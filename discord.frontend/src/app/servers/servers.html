@@ -1,0 +1,57 @@
+<nav class="servers">
+    <ul class="serversnav">
+        @for (server of servers(); track server.id) {
+            <app-server
+                [serverName]="server.name"
+                [imgSource]="server.image"
+                (click)="navigateToServer(server.id.toString())"
+            />
+        }
+
+        <li class="server server--create">
+            <div class="barre barre--placeholder"></div>
+            <button type="button" class="serverCreateButton" (click)="openCreateModal()">
+                <span>+</span>
+            </button>
+        </li>
+    </ul>
+
+    <app-modal
+        [open]="isCreateModalOpen"
+        title="Créer un serveur"
+        subtitle="Donne un nom à ton nouveau serveur."
+        (closed)="closeCreateModal()"
+    >
+        <div modal-body>
+            @if (createGeneralError()) {
+                <div class="serverModal__error">
+                    {{ createGeneralError() }}
+                </div>
+            }
+
+            <label class="serverModal__label">
+                NOM DU SERVEUR
+                <input
+                    type="text"
+                    class="serverModal__input"
+                    [(ngModel)]="newServerName"
+                    placeholder="Mon super serveur"
+                />
+                @for (error of createFieldErrors()['name'] ?? []; track error) {
+                    <p class="serverModal__fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </label>
+        </div>
+
+        <div modal-footer>
+            <button type="button" class="serverModal__cancel" (click)="closeCreateModal()">
+                Annuler
+            </button>
+            <button type="button" class="serverModal__confirm" (click)="confirmCreateServer()">
+                Créer
+            </button>
+        </div>
+    </app-modal>
+</nav>

@@ -1,0 +1,17 @@
+<div class="modalBackdrop" *ngIf="open" (click)="onBackdropClick()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <header class="modal__header" *ngIf="title || subtitle">
+      <h3 class="modal__title" *ngIf="title">{{ title }}</h3>
+      <p class="modal__subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+    </header>
+
+    <section class="modal__body">
+      <ng-content select="[modal-body]"></ng-content>
+    </section>
+
+    <footer class="modal__footer">
+      <ng-content select="[modal-footer]"></ng-content>
+    </footer>
+  </div>
+</div>
+

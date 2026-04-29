@@ -1,0 +1,198 @@
+<div class="channels-wrapper">
+    <aside class="channels">
+        <div class="channels__header">
+            <button class="channels__serverName" type="button" (click)="onServerNameClick($event)">
+                <span class="channels__serverNameText">{{ serverName() || 'Mon super serveur' }}</span>
+                <span class="channels__serverNameChevron">⌄</span>
+            </button>
+
+            @if (isServerMenuOpen()) {
+                <div class="channels__serverMenu">
+                    @if (isOwner()) {
+                        <button
+                            type="button"
+                            class="channels__serverMenuItem"
+                            (click)="openAddMemberModal()"
+                        >
+                            Ajouter un membre
+                        </button>
+                    } @else {
+                        <div class="channels__serverMenuItem channels__serverMenuItem--disabled">
+                            Ajouter un membre (propriétaire uniquement)
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    
+        <div class="channels__list" (contextmenu)="onChannelsListContextMenu($event)">
+            @if (rootChannels().length > 0) {
+                <ul class="channels__items channels__items--root">
+                    @for (channel of rootChannels(); track channel.id) {
+                        <li
+                            class="channels__item"
+                            [class.channels__item--active]="channel.id === currentChannelId()"
+                        >
+                        <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
+                            <span class="channels__itemHash">#</span>
+                            <span class="channels__itemName">
+                                {{ channel.name }}
+                            </span>
+                        </button>
+                        </li>
+                    }
+                </ul>
+            }
+    
+            @for (category of categories(); track category.id) {
+                <section class="channels__category">
+                    <div class="channels__categoryHeaderWrapper">
+                        <button class="channels__categoryHeader" type="button">
+                            <span class="channels__categoryChevron">⌄</span>
+                            <span class="channels__categoryName">{{ category.name }}</span>
+                        </button>
+                        <button
+                            class="channels__categoryAddButton"
+                            type="button"
+                            (click)="openCreateChannelModal(category.id)"
+                            title="Créer un salon"
+                        >
+                            <span class="channels__categoryAddIcon">+</span>
+                        </button>
+                    </div>
+    
+                    <ul class="channels__items">
+                        @for (channel of category.channels; track channel.id) {
+                            <li
+                                class="channels__item"
+                                [class.channels__item--active]="channel.id === currentChannelId()"
+                            >
+                        <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
+                            <span class="channels__itemHash">#</span>
+                            <span class="channels__itemName">
+                                {{ channel.name }}
+                            </span>
+                        </button>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    
+        <div class="channels__footer">
+            <button class="channels__ctaButton" type="button" (click)="openCreateChannelModal()">
+                <span class="channels__ctaPlus">+</span>
+                <span class="channels__ctaLabel">Créer</span>
+            </button>
+        </div>
+    
+        <app-modal
+            [open]="isCreateChannelModalOpen()"
+            title="Créer un salon"
+            [subtitle]="createCategoryId ? 'Donne un nom à ton nouveau salon.' : 'Donne un nom à ton nouveau salon.'"
+            (closed)="closeCreateChannelModal()"
+        >
+            <div modal-body>
+                <label class="channelModal__label">
+                    NOM
+                    <input
+                        type="text"
+                        class="channelModal__input"
+                        [(ngModel)]="createChannelName"
+                        placeholder="super-salon"
+                    />
+                </label>
+            </div>
+    
+            <div modal-footer>
+                <button type="button" class="channelModal__cancel" (click)="closeCreateChannelModal()">
+                    Annuler
+                </button>
+                <button type="button" class="channelModal__confirm" (click)="confirmCreateChannel()">
+                    Créer
+                </button>
+            </div>
+        </app-modal>
+
+        <app-modal
+            [open]="isCreateCategoryModalOpen()"
+            title="Créer une catégorie"
+            subtitle="Donne un nom à ta nouvelle catégorie."
+            (closed)="closeCreateCategoryModal()"
+        >
+            <div modal-body>
+                <label class="channelModal__label">
+                    NOM
+                    <input
+                        type="text"
+                        class="channelModal__input"
+                        [(ngModel)]="createCategoryName"
+                        placeholder="Ma catégorie"
+                    />
+                </label>
+            </div>
+    
+            <div modal-footer>
+                <button type="button" class="channelModal__cancel" (click)="closeCreateCategoryModal()">
+                    Annuler
+                </button>
+                <button type="button" class="channelModal__confirm" (click)="confirmCreateCategory()">
+                    Créer
+                </button>
+            </div>
+        </app-modal>
+
+        <app-modal
+            [open]="isAddMemberModalOpen()"
+            title="Ajouter un membre"
+            subtitle="Sélectionne un utilisateur à ajouter au serveur."
+            (closed)="closeAddMemberModal()"
+        >
+            <div modal-body>
+                @if (addMemberError()) {
+                    <div class="channelModal__error">
+                        {{ addMemberError() }}
+                    </div>
+                }
+
+                <label class="channelModal__label">
+                    UTILISATEUR
+                    <select
+                        class="channelModal__input"
+                        [(ngModel)]="selectedUserId"
+                    >
+                        <option [ngValue]="null" disabled>Choisir un utilisateur</option>
+                        @for (user of availableUsers(); track user.id) {
+                            <option [ngValue]="user.id">
+                                {{ user.username }} ({{ user.email }})
+                            </option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <div modal-footer>
+                <button type="button" class="channelModal__cancel" (click)="closeAddMemberModal()">
+                    Annuler
+                </button>
+                <button
+                    type="button"
+                    class="channelModal__confirm"
+                    [disabled]="!selectedUserId || isAddingMember"
+                    (click)="confirmAddMember()"
+                >
+                    Ajouter
+                </button>
+            </div>
+        </app-modal>
+    
+        <app-context-menu
+            [open]="contextMenuOpen"
+            [x]="contextMenuX"
+            [y]="contextMenuY"
+            [items]="getContextMenuItems()"
+            (closed)="closeContextMenu()"
+        ></app-context-menu>
+    </aside>
+</div>

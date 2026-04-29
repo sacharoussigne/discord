@@ -1,0 +1,17 @@
+@if (open) {
+    <div class="contextMenu" [style.left.px]="adjustedX" [style.top.px]="adjustedY">
+        <ul class="contextMenu__list">
+            @for (item of items; track item.label) {
+                <li class="contextMenu__item">
+                    <button
+                        type="button"
+                        class="contextMenu__button"
+                        (click)="handleItemClick(item, $event)"
+                    >
+                        {{ item.label }}
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
+}

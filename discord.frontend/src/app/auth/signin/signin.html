@@ -1,0 +1,44 @@
+<div class="container-center authContainer">
+    <div class="authFormContainer">
+        <form class="form authForm" #form="ngForm" (ngSubmit)="onSubmit(form)" clrForm>
+            <header class="formHeader">
+                <h3 class="formTitle">Ha, te revoilà !</h3>
+                <p class="formSubtitle">Nous sommes si heureux de te revoir</p>
+            </header>
+
+            @if(generalError()) {
+                <div class="authErrorMessage">
+                    {{ generalError() }}
+                </div>
+            }
+
+            <div class="formGroup">
+                <label for="email" class="formGroup__title">E-mail</label>
+                <input type="email" name="email" id="email" placeholder="Email" class="formInput" ngModel required />
+                @for(error of fieldErrors()['email'] ?? []; track error) {
+                    <p class="fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </div>
+
+            <div class="formGroup">
+                <label for="password" class="formGroup__title">Mot de passe</label>
+                <input type="password" name="password" id="password" placeholder="Password" class="formInput" ngModel
+                    required />
+                @for(error of fieldErrors()['password'] ?? []; track error) {
+                    <p class="fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </div>
+
+            <button class="btn--slim">Tu as oublié ton mot de passe ?</button>
+            <button class="submitBtn">Se connecter</button>
+            <footer class="formFooter">
+                <span>Besoin d'un compte ?</span>
+                <a class="btn--slim" routerLink="/auth/signup">S'inscrire</a>
+            </footer>
+        </form>
+    </div>
+</div>

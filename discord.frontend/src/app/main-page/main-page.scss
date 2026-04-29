@@ -1,0 +1,51 @@
+// .container {
+//     display: grid;
+//     // grid-template-areas: "titleBar titleBar titleBar" "guildsList notice notice" "guildsList channelsList page";
+//     grid-template-columns: [start] min-content [guildsEnd] min-content [channelsEnd] 1fr [end];
+//     grid-template-rows: [top] 32px [titleBarEnd] min-content [noticeEnd] 1fr [end];
+// }
+
+.container {
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-areas:
+    "titleBar titleBar titleBar"
+    "guildsList notice notice"
+    "guildsList channelsList page";
+    grid-template-columns: [start] min-content [guildsEnd] min-content [channelsEnd] 1fr [end];
+    grid-template-rows: [top] 32px [titleBarEnd] min-content [noticeEnd] 1fr [end];
+    flex-grow: 1;
+}
+
+.content {
+    display: grid;
+    grid-column: start / end;
+    grid-row: titleBarEnd / end;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}
+
+.servers-and-conversations {
+    background-color: color-mix(in oklab, hsl(231.429 calc(1*6.542%) 20.98% /1) 100%, #000 0%);
+    display: grid;
+    grid-column: start / channelsEnd;
+    grid-row: titleBarEnd / end;
+    grid-template-columns: subgrid;
+    grid-template-rows: titleBarEnd / end;
+}
+
+.page-content {
+    grid-column: channelsEnd / end;
+    grid-row: titleBarEnd / end;
+    min-width: 0;
+    min-height: 0;
+    background-color: #313338;
+}
+
+.title-bar {
+    grid-area: titleBar;
+}

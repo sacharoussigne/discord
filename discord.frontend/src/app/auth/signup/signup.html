@@ -1,0 +1,57 @@
+<div class="container-center authContainer">
+    <div class="authFormContainer">
+        <form class="form authForm" #form="ngForm" (ngSubmit)="onSubmit(form)" clrForm>
+            <header class="formHeader">
+                <h3 class="formTitle">Créer un compte</h3>
+                <p class="formSubtitle">Rejoins-nous sur Discord</p>
+            </header>
+
+
+            @if(generalError()) {
+                <div class="authErrorMessage">
+                    {{ generalError() }}
+                </div>
+            }
+
+            <div class="formGroup">
+                <label for="username" class="formGroup__title">Nom d'utilisateur</label>
+                <input type="text" name="username" id="username" placeholder="Ton pseudo" class="formInput" ngModel
+                    required />
+                @for(error of fieldErrors()['username'] ?? []; track error) {
+                    <p class="fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </div>
+
+            <div class="formGroup">
+                <label for="email" class="formGroup__title">E-mail</label>
+                <input type="email" name="email" id="email" placeholder="Email" class="formInput" ngModel required />
+                @for(error of fieldErrors()['email'] ?? []; track error) {
+                    <p class="fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </div>
+
+            <div class="formGroup">
+                <label for="password" class="formGroup__title">Mot de passe</label>
+                <input type="password" name="password" id="password" placeholder="Mot de passe" class="formInput"
+                    ngModel required />
+                @for(error of fieldErrors()['password'] ?? []; track error) {
+                    <p class="fieldError">
+                        {{ error }}
+                    </p>
+                }
+            </div>
+
+            <button class="submitBtn" type="submit">Continuer</button>
+
+            <footer class="formFooter">
+                <span>Tu as déjà un compte ?</span>
+                <a class="btn--slim" routerLink="/auth/signin">Se connecter</a>
+            </footer>
+        </form>
+    </div>
+</div>
+
