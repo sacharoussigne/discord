@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("discord.backend.tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+934f1d48e045ea7161082df4f5ef9f8215da5c5e")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+200b359d90d86168128d8de9f2af07dea1be9b83")]
 [assembly: System.Reflection.AssemblyProductAttribute("discord.backend.tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("discord.backend.tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

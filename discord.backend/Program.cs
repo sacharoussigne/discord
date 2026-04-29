@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Discord.Data;
+using Discord.Errors;
 using Discord.Extensions;
-using Discord.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,16 +57,21 @@ app.UseExceptionHandler(exceptionHandlerApp =>
             return;
         }
 
-        var (statusCode, title) = exceptionHandlerFeature.Error switch
+        var (statusCode, title, detail) = exceptionHandlerFeature.Error switch
         {
-            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized."),
-            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
+            ApiException apiException => (apiException.StatusCode, apiException.Title, apiException.Message),
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized.", exceptionHandlerFeature.Error.Message),
+            KeyNotFoundException => (StatusCodes.Status404NotFound, "Not found.", exceptionHandlerFeature.Error.Message),
+            InvalidOperationException => (StatusCodes.Status400BadRequest, "Bad request.", exceptionHandlerFeature.Error.Message),
+            ArgumentException => (StatusCodes.Status400BadRequest, "Bad request.", exceptionHandlerFeature.Error.Message),
+            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
         };
 
         var problemDetails = new ProblemDetails
         {
             Status = statusCode,
-            Title = title
+            Title = title,
+            Detail = statusCode >= 500 && !isDevelopment ? null : detail
         };
 
         problemDetails.Extensions["traceId"] = context.TraceIdentifier;

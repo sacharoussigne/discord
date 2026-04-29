@@ -40,12 +40,12 @@ public class AuthController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request.", detail: ex.Message);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erreur lors de l'enregistrement");
-            return StatusCode(500, new { message = "Une erreur est survenue lors de l'enregistrement" });
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
         }
     }
 
@@ -71,12 +71,12 @@ public class AuthController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erreur lors de la connexion");
-            return StatusCode(500, new { message = "Une erreur est survenue lors de la connexion" });
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
         }
     }
 
@@ -102,12 +102,12 @@ public class AuthController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Unauthorized(new { message = ex.Message });
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erreur lors du rafraîchissement du token");
-            return StatusCode(500, new { message = "Une erreur est survenue lors du rafraîchissement du token" });
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
         }
     }
 
@@ -135,12 +135,12 @@ public class AuthController : ControllerBase
             {
                 return Ok(new { message = "Token révoqué avec succès" });
             }
-            return BadRequest(new { message = "Token invalide" });
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request.", detail: "Invalid token.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erreur lors de la révocation du token");
-            return StatusCode(500, new { message = "Une erreur est survenue lors de la révocation du token" });
+            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
         }
     }
 
@@ -185,7 +185,7 @@ public class AuthController : ControllerBase
 
         if (userId == null)
         {
-            return Unauthorized(new { isSuccess = false, message = "Utilisateur non trouvé" });
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: "User not found.");
         }
 
         try
@@ -208,7 +208,7 @@ public class AuthController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return Unauthorized(new { isSuccess = false, message = ex.Message });
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
         }
 
 

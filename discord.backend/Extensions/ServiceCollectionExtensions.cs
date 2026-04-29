@@ -20,6 +20,13 @@ public static class ServiceCollectionExtensions
                 throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
             }
 
+            var provider = configuration["Database:Provider"] ?? "MySql";
+            if (string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlite(connectionString);
+                return;
+            }
+
             var serverVersion = configuration["Database:ServerVersion"] ?? "8.0.36-mysql";
 
             options.UseMySql(connectionString, ServerVersion.Parse(serverVersion))

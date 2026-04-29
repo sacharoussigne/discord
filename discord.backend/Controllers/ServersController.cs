@@ -60,7 +60,7 @@ public class ServersController : ControllerBase
 
         if (server == null)
         {
-            return NotFound(new { message = "Serveur non trouvé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
         }
 
         return Ok(server);
@@ -103,7 +103,7 @@ public class ServersController : ControllerBase
 
         if (server == null)
         {
-            return NotFound(new { message = "Serveur non trouvé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
         }
 
         return Ok(server);
@@ -122,7 +122,7 @@ public class ServersController : ControllerBase
 
         if (!result)
         {
-            return NotFound(new { message = "Serveur non trouvé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
         }
 
         return NoContent();
@@ -147,7 +147,7 @@ public class ServersController : ControllerBase
 
         if (category == null)
         {
-            return NotFound(new { message = "Catégorie non trouvée" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found.");
         }
 
         return Ok(category);
@@ -168,7 +168,7 @@ public class ServersController : ControllerBase
 
         if (category == null)
         {
-            return Forbid();
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
         }
 
         return CreatedAtAction(nameof(GetCategory), new { serverId, categoryId = category.Id }, category);
@@ -190,7 +190,7 @@ public class ServersController : ControllerBase
 
         if (category == null)
         {
-            return NotFound(new { message = "Catégorie non trouvée ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found, or access denied.");
         }
 
         return Ok(category);
@@ -206,7 +206,7 @@ public class ServersController : ControllerBase
 
         if (!result)
         {
-            return NotFound(new { message = "Catégorie non trouvée ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found, or access denied.");
         }
 
         return NoContent();
@@ -231,7 +231,7 @@ public class ServersController : ControllerBase
 
         if (channel == null)
         {
-            return NotFound(new { message = "Channel non trouvé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found.");
         }
 
         return Ok(channel);
@@ -252,7 +252,7 @@ public class ServersController : ControllerBase
 
         if (channel == null)
         {
-            return Forbid();
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
         }
 
         return CreatedAtAction(nameof(GetChannel), new { serverId, channelId = channel.Id }, channel);
@@ -274,7 +274,7 @@ public class ServersController : ControllerBase
 
         if (channel == null)
         {
-            return NotFound(new { message = "Channel non trouvé ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found, or access denied.");
         }
 
         return Ok(channel);
@@ -290,7 +290,7 @@ public class ServersController : ControllerBase
 
         if (!result)
         {
-            return NotFound(new { message = "Channel non trouvé ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found, or access denied.");
         }
 
         return NoContent();
@@ -306,7 +306,7 @@ public class ServersController : ControllerBase
 
         if (!users.Any())
         {
-            return Forbid();
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
         }
 
         return Ok(users);
@@ -324,7 +324,7 @@ public class ServersController : ControllerBase
         if (!result)
         {
             // Either the user was not found, or the current user is not the owner
-            return Forbid();
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
         }
 
         return NoContent();
@@ -349,7 +349,7 @@ public class ServersController : ControllerBase
 
         if (chat is null)
         {
-            return NotFound(new { message = "Message non trouvé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found.");
         }
 
         return Ok(chat);
@@ -370,7 +370,7 @@ public class ServersController : ControllerBase
 
         if (chat is null)
         {
-            return Forbid();
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
         }
 
         return CreatedAtAction(nameof(GetChat), new { serverId, channelId, chatId = chat.Id }, chat);
@@ -392,7 +392,7 @@ public class ServersController : ControllerBase
 
         if (chat is null)
         {
-            return NotFound(new { message = "Message non trouvé ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found, or access denied.");
         }
 
         return Ok(chat);
@@ -408,7 +408,7 @@ public class ServersController : ControllerBase
 
         if (!result)
         {
-            return NotFound(new { message = "Message non trouvé ou accès refusé" });
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found, or access denied.");
         }
 
         return NoContent();
