@@ -58,11 +58,6 @@ public class ServersController : ControllerBase
         var userId = GetCurrentUserId();
         var server = await _serverService.GetServerByIdAsync(id, userId);
 
-        if (server == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
-        }
-
         return Ok(server);
     }
 
@@ -74,11 +69,6 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ServerDto>> CreateServer([FromBody] CreateServerDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var server = await _serverService.CreateServerAsync(dto, userId);
 
@@ -93,18 +83,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ServerDto>> UpdateServer(int id, [FromBody] UpdateServerDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var server = await _serverService.UpdateServerAsync(id, dto, userId);
-
-        if (server == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
-        }
 
         return Ok(server);
     }
@@ -118,12 +98,7 @@ public class ServersController : ControllerBase
     public async Task<ActionResult> DeleteServer(int id)
     {
         var userId = GetCurrentUserId();
-        var result = await _serverService.DeleteServerAsync(id, userId);
-
-        if (!result)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Server not found.");
-        }
+        await _serverService.DeleteServerAsync(id, userId);
 
         return NoContent();
     }
@@ -145,11 +120,6 @@ public class ServersController : ControllerBase
         var userId = GetCurrentUserId();
         var category = await _serverService.GetCategoryByIdAsync(serverId, categoryId, userId);
 
-        if (category == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found.");
-        }
-
         return Ok(category);
     }
 
@@ -158,18 +128,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ServerCategoryDto>> CreateCategory(int serverId, [FromBody] CreateServerCategoryDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var category = await _serverService.CreateCategoryAsync(serverId, dto, userId);
-
-        if (category == null)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
-        }
 
         return CreatedAtAction(nameof(GetCategory), new { serverId, categoryId = category.Id }, category);
     }
@@ -180,18 +140,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ServerCategoryDto>> UpdateCategory(int serverId, int categoryId, [FromBody] UpdateServerCategoryDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var category = await _serverService.UpdateCategoryAsync(serverId, categoryId, dto, userId);
-
-        if (category == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found, or access denied.");
-        }
 
         return Ok(category);
     }
@@ -202,12 +152,7 @@ public class ServersController : ControllerBase
     public async Task<ActionResult> DeleteCategory(int serverId, int categoryId)
     {
         var userId = GetCurrentUserId();
-        var result = await _serverService.DeleteCategoryAsync(serverId, categoryId, userId);
-
-        if (!result)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Category not found, or access denied.");
-        }
+        await _serverService.DeleteCategoryAsync(serverId, categoryId, userId);
 
         return NoContent();
     }
@@ -229,11 +174,6 @@ public class ServersController : ControllerBase
         var userId = GetCurrentUserId();
         var channel = await _serverService.GetChannelByIdAsync(serverId, channelId, userId);
 
-        if (channel == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found.");
-        }
-
         return Ok(channel);
     }
 
@@ -242,18 +182,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChannelDto>> CreateChannel(int serverId, [FromBody] CreateChannelDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var channel = await _serverService.CreateChannelAsync(serverId, dto, userId);
-
-        if (channel == null)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
-        }
 
         return CreatedAtAction(nameof(GetChannel), new { serverId, channelId = channel.Id }, channel);
     }
@@ -264,18 +194,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChannelDto>> UpdateChannel(int serverId, int channelId, [FromBody] UpdateChannelDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var channel = await _serverService.UpdateChannelAsync(serverId, channelId, dto, userId);
-
-        if (channel == null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found, or access denied.");
-        }
 
         return Ok(channel);
     }
@@ -286,12 +206,7 @@ public class ServersController : ControllerBase
     public async Task<ActionResult> DeleteChannel(int serverId, int channelId)
     {
         var userId = GetCurrentUserId();
-        var result = await _serverService.DeleteChannelAsync(serverId, channelId, userId);
-
-        if (!result)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Channel not found, or access denied.");
-        }
+        await _serverService.DeleteChannelAsync(serverId, channelId, userId);
 
         return NoContent();
     }
@@ -304,11 +219,6 @@ public class ServersController : ControllerBase
         var userId = GetCurrentUserId();
         var users = await _serverService.GetUsersForServerAsync(serverId, userId);
 
-        if (!users.Any())
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
-        }
-
         return Ok(users);
     }
 
@@ -319,13 +229,7 @@ public class ServersController : ControllerBase
     public async Task<ActionResult> AddUserToServer(int serverId, int targetUserId)
     {
         var userId = GetCurrentUserId();
-        var result = await _serverService.AddUserToServerAsync(serverId, targetUserId, userId);
-
-        if (!result)
-        {
-            // Either the user was not found, or the current user is not the owner
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
-        }
+        await _serverService.AddUserToServerAsync(serverId, targetUserId, userId);
 
         return NoContent();
     }
@@ -347,11 +251,6 @@ public class ServersController : ControllerBase
         var userId = GetCurrentUserId();
         var chat = await _serverService.GetChatByIdAsync(serverId, channelId, chatId, userId);
 
-        if (chat is null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found.");
-        }
-
         return Ok(chat);
     }
 
@@ -360,18 +259,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ChatDto>> CreateChat(int serverId, int channelId, [FromBody] CreateChatDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var chat = await _serverService.CreateChatAsync(serverId, channelId, dto, userId);
-
-        if (chat is null)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden.");
-        }
 
         return CreatedAtAction(nameof(GetChat), new { serverId, channelId, chatId = chat.Id }, chat);
     }
@@ -382,18 +271,8 @@ public class ServersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ChatDto>> UpdateChat(int serverId, int channelId, int chatId, [FromBody] UpdateChatDto dto)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         var userId = GetCurrentUserId();
         var chat = await _serverService.UpdateChatAsync(serverId, channelId, chatId, dto, userId);
-
-        if (chat is null)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found, or access denied.");
-        }
 
         return Ok(chat);
     }
@@ -404,12 +283,7 @@ public class ServersController : ControllerBase
     public async Task<ActionResult> DeleteChat(int serverId, int channelId, int chatId)
     {
         var userId = GetCurrentUserId();
-        var result = await _serverService.DeleteChatAsync(serverId, channelId, chatId, userId);
-
-        if (!result)
-        {
-            return Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found.", detail: "Message not found, or access denied.");
-        }
+        await _serverService.DeleteChatAsync(serverId, channelId, chatId, userId);
 
         return NoContent();
     }
