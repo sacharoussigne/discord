@@ -1,13 +1,13 @@
 namespace Discord.Services;
 
 /// <summary>
-/// Fournit des informations sur l'utilisateur actuellement authentifié.
-/// Couche d'infrastructure pour éviter que les contrôleurs manipulent directement HttpContext/claims.
+/// Provides information about the currently authenticated user.
+/// Infrastructure layer to avoid controllers using HttpContext/claims directly.
 /// </summary>
 public interface ICurrentUserService
 {
     /// <summary>
-    /// Identifiant de l'utilisateur courant ou null si non authentifié.
+    /// Current user identifier, or null when unauthenticated.
     /// </summary>
     int? UserId { get; }
 }

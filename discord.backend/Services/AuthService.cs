@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Discord.Data;
+using Discord.Mapping;
 using Discord.Models;
 using Discord.Models.DTOs;
 
@@ -23,16 +24,13 @@ public class AuthService : IAuthService
 
     public async Task<TokenResponseDto> RegisterAsync(RegisterDto registerDto)
     {
-        // Vérifier si l'utilisateur existe déjà
-        if (await _context.Users.AnyAsync(u => u.Email == registerDto.Email || u.Username == registerDto.Username))
+        if (await _context.Users.AsNoTracking().AnyAsync(u => u.Email == registerDto.Email || u.Username == registerDto.Username))
         {
             throw new InvalidOperationException("Un utilisateur avec cet email ou nom d'utilisateur existe déjà");
         }
 
-        // Hasher le mot de passe
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(registerDto.Password);
 
-        // Créer l'utilisateur
         var user = new User
         {
             Username = registerDto.Username,
@@ -45,13 +43,11 @@ public class AuthService : IAuthService
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        // Générer les tokens
         return await GenerateTokensAsync(user);
     }
 
     public async Task<TokenResponseDto> LoginAsync(LoginDto loginDto)
     {
-        // Trouver l'utilisateur par email ou username
         var user = await _context.Users.FirstOrDefaultAsync(u =>
             u.Email == loginDto.EmailOrUsername || u.Username == loginDto.EmailOrUsername);
 
@@ -60,13 +56,11 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Email/Username ou mot de passe incorrect");
         }
 
-        // Vérifier le mot de passe
         if (!BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
         {
             throw new UnauthorizedAccessException("Email/Username ou mot de passe incorrect");
         }
 
-        // Générer les tokens
         return await GenerateTokensAsync(user);
     }
 
@@ -79,7 +73,6 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Refresh token invalide ou expiré");
         }
 
-        // Générer de nouveaux tokens
         return await GenerateTokensAsync(user);
     }
 
@@ -105,9 +98,8 @@ public class AuthService : IAuthService
         var accessToken = GenerateAccessToken(user);
         var refreshToken = GenerateRefreshToken();
 
-        // Sauvegarder le refresh token dans la base de données
         user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7); // 7 jours de validité
+        user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7); // 7-day validity
         user.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -122,13 +114,7 @@ public class AuthService : IAuthService
             RefreshToken = refreshToken,
             ExpiresAt = expiresAt,
             TokenType = "Bearer",
-            User = new UserDto
-            {
-                Id = user.Id,
-                Username = user.Username,
-                Email = user.Email,
-                CreatedAt = user.CreatedAt
-            }
+            User = new UserDto { Id = user.Id, Username = user.Username, Email = user.Email, CreatedAt = user.CreatedAt }
         };
     }
 
@@ -172,15 +158,13 @@ public class AuthService : IAuthService
 
     public async Task<UserDto> GetUserByIdAsync(int userId)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId) ?? throw new InvalidOperationException("Utilisateur non trouvé");
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId) ?? throw new InvalidOperationException("Utilisateur non trouvé");
 
-        return new UserDto
-        {
-            Id = user.Id,
-            Username = user.Username ?? string.Empty,
-            Email = user.Email ?? string.Empty,
-            CreatedAt = user.CreatedAt
-        };
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == user.Id)
+            .Select(DtoMappings.UserToDto)
+            .FirstAsync();
     }
 }
 

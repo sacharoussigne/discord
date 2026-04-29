@@ -11,7 +11,7 @@ public class User
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    // Relation n-n : les serveurs dont cet utilisateur est membre
+    // Many-to-many: servers this user is a member of
     public ICollection<ServerUser> ServerUsers { get; set; } = new List<ServerUser>();
     public ICollection<Chat> Chats { get; set; } = new List<Chat>();
 }

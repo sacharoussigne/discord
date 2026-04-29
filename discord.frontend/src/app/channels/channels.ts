@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Modal } from '../components/modal/modal';
 import { ContextMenu } from '../components/context-menu/context-menu';
@@ -10,6 +11,7 @@ import { ServerService } from '../../core/services/server.service';
 import { ServersService } from '../../core/services/servers.service';
 import { AuthService } from '../../core/services/auth.service';
 import { User } from '../../core/classes/user.model';
+import { filter, forkJoin, map, switchMap, tap } from 'rxjs';
 
 type ChannelCategory = ChannelCategoryModel & {
   channels: Channel[];
@@ -23,6 +25,8 @@ type ChannelCategory = ChannelCategoryModel & {
   styleUrl: './channels.scss',
 })
 export class Channels implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+
   categories = signal<ChannelCategory[]>([]);
 
   currentChannelId = signal<number | null>(null);
@@ -59,42 +63,72 @@ export class Channels implements OnInit {
   ) { }
 
   ngOnInit() {
-    this.route.paramMap.subscribe((params) => {
-      const serverId = params.get('id');
-      const channelId = Number(params.get('channelId'));
-      this.serverId.set(serverId);
+    this.route.paramMap
+      .pipe(
+        map((params) => ({
+          serverId: params.get('id'),
+          channelId: Number(params.get('channelId')),
+        })),
+        tap(({ serverId, channelId }) => {
+          this.serverId.set(serverId);
+          this.currentChannelId.set(channelId || null);
 
-      if (channelId) {
-        this.currentChannelId.set(channelId);
-      }
+          if (!serverId) {
+            this.categories.set([]);
+            this.rootChannels.set([]);
+            this.serverName.set('');
+            this.isOwner.set(false);
+          }
+        }),
+        filter(({ serverId }) => !!serverId),
+        switchMap(({ serverId }) =>
+          forkJoin({
+            server: this.serversService.getServer(serverId!),
+            categories: this.serverService.getCategories(serverId!),
+            channels: this.serverService.getChannels(serverId!),
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ server, categories, channels }) => {
+          this.serverName.set(server.name);
 
-      if (!serverId) {
-        this.categories.set([]);
-        this.rootChannels.set([]);
-        return;
-      }
+          const currentUser = this.authService.user();
+          this.isOwner.set(!!currentUser && currentUser.id === server.ownerId);
 
-      this.loadCategoriesAndChannels();
-      this.loadServerDetails(serverId);
-    });
+          const mappedCategories: ChannelCategory[] = categories.map((category) => ({
+            ...category,
+            channels: [],
+          }));
+
+          const categoryMap = new Map<number, ChannelCategory>();
+          const rootChannels: Channel[] = [];
+
+          for (const category of mappedCategories) {
+            categoryMap.set(category.id, category);
+          }
+
+          for (const channel of channels) {
+            if (!channel.categoryId) {
+              rootChannels.push(channel);
+              continue;
+            }
+
+            const category = categoryMap.get(channel.categoryId);
+            if (!category) continue;
+            category.channels.push(channel);
+          }
+
+          this.categories.set(Array.from(categoryMap.values()));
+          this.rootChannels.set(rootChannels);
+        },
+        error: (error) => {
+          console.error('Error while loading server data', error);
+        },
+      });
   }
 
-  private loadServerDetails(serverId: string) {
-    this.serversService.getServer(serverId).subscribe({
-      next: (server) => {
-        this.serverName.set(server.name);
-        const currentUser = this.authService.user();
-        if (currentUser && server.ownerId != null) {
-          this.isOwner.set(currentUser.id === server.ownerId);
-        } else {
-          this.isOwner.set(false);
-        }
-      },
-      error: (error) => {
-        console.error('Error while loading server details', error);
-      },
-    });
-  }
 
   navigateToChannel(channelId: number): void {
     const serverId = this.serverId();
@@ -102,48 +136,6 @@ export class Channels implements OnInit {
     this.router.navigate(['/servers', serverId, 'channels', channelId]);
   }
 
-  private loadCategoriesAndChannels() {
-    const serverId = this.serverId();
-    if (!serverId) {
-      return;
-    }
-
-    this.serverService
-      .getCategories(serverId)
-      .subscribe((categories: ChannelCategory[]) => {
-        const mappedCategories: ChannelCategory[] = categories.map(
-          (category) => ({
-            ...category,
-            channels: [],
-          }),
-        );
-
-        this.serverService
-          .getChannels(serverId)
-          .subscribe((channels: Channel[]) => {
-            const categoryMap = new Map<number, ChannelCategory>();
-            const rootChannels: Channel[] = [];
-
-            for (const category of mappedCategories) {
-              categoryMap.set(category.id, category);
-            }
-
-            for (const channel of channels) {
-              if (!channel.categoryId) {
-                rootChannels.push(channel);
-                continue;
-              }
-
-              const category = categoryMap.get(channel.categoryId);
-              if (!category) continue;
-              category.channels.push(channel);
-            }
-
-            this.categories.set(Array.from(categoryMap.values()));
-            this.rootChannels.set(rootChannels);
-          });
-      });
-  }
 
   onServerNameClick(event: MouseEvent): void {
     event.stopPropagation();
@@ -243,27 +235,21 @@ export class Channels implements OnInit {
     this.selectedUserId = null;
     this.addMemberError.set(null);
 
-    this.serverService.getAllUsers().subscribe({
-      next: (users) => {
-        this.availableUsers.set(users);
-      },
-      error: (error) => {
-        console.error('Error while loading users', error);
-      },
-    });
-
-    this.serverService.getServerUsers(serverId).subscribe({
-      next: (members) => {
-        this.serverMembers.set(members);
-        const memberIds = new Set(members.map((m) => m.id));
-        this.availableUsers.set(
-          this.availableUsers().filter((u) => !memberIds.has(u.id)),
-        );
-      },
-      error: (error) => {
-        console.error('Error while loading server members', error);
-      },
-    });
+    forkJoin({
+      users: this.serverService.getAllUsers(),
+      members: this.serverService.getServerUsers(serverId),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ users, members }) => {
+          this.serverMembers.set(members);
+          const memberIds = new Set(members.map((m) => m.id));
+          this.availableUsers.set(users.filter((u) => !memberIds.has(u.id)));
+        },
+        error: (error) => {
+          console.error('Error while loading server members/users', error);
+        },
+      });
   }
 
   closeAddMemberModal(): void {

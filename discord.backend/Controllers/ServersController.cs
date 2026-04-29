@@ -36,7 +36,7 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
-    /// Récupère la liste des serveurs dont l'utilisateur courant est propriétaire.
+    /// Gets the list of servers the current user belongs to.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<ServerDto>), StatusCodes.Status200OK)]
@@ -48,7 +48,7 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
-    /// Récupère un serveur par son identifiant (doit appartenir à l'utilisateur).
+    /// Gets a server by its identifier (must be owned by the current user).
     /// </summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ServerDto), StatusCodes.Status200OK)]
@@ -67,7 +67,7 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
-    /// Crée un nouveau serveur. Seul le nom est pris en compte pour l'instant.
+    /// Creates a new server.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(ServerDto), StatusCodes.Status201Created)]
@@ -86,7 +86,7 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
-    /// Met à jour un serveur existant (seul le nom est modifiable pour l'instant).
+    /// Updates an existing server.
     /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ServerDto), StatusCodes.Status200OK)]
@@ -110,7 +110,7 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
-    /// Supprime un serveur appartenant à l'utilisateur courant.
+    /// Deletes a server owned by the current user.
     /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -323,7 +323,7 @@ public class ServersController : ControllerBase
 
         if (!result)
         {
-            // Soit user non trouvé, soit pas owner
+            // Either the user was not found, or the current user is not the owner
             return Forbid();
         }
 

@@ -1,131 +1,30 @@
-using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 using Discord.Data;
+using Discord.Extensions;
 using Discord.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseMySql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        ServerVersion.AutoDetect(
-            builder.Configuration.GetConnectionString("DefaultConnection")
-            )
-        ).UseSnakeCaseNamingConvention();
-});
+builder.Services
+    .AddDiscordDb(builder.Configuration)
+    .AddDiscordCors(builder.Configuration)
+    .AddDiscordAuth(builder.Configuration)
+    .AddDiscordSwagger()
+    .AddDiscordServices();
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("FrontendCors", policy =>
-    {
-        policy.WithOrigins(
-                "http://localhost:4200" // Angular dev server
-            )
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
-    });
-});
-
-// Configuration JWT
-var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKey = jwtSettings["SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey non configuré");
-
-// HttpContextAccessor pour les services dépendants du contexte (CurrentUserService, etc.)
-builder.Services.AddHttpContextAccessor();
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-        ClockSkew = TimeSpan.Zero // Désactiver le délai d'expiration
-    };
-});
-
-builder.Services.AddAuthorization();
-
-// Enregistrer les services
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IServerService, ServerService>();
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-
-// Configuration Swagger/OpenAPI
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Version = "v1",
-        Title = "Discord API",
-        Description = "API REST avec authentification JWT",
-        Contact = new OpenApiContact
-        {
-            Name = "Discord",
-        }
-    });
-
-    // Configuration de l'authentification JWT dans Swagger
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "JWT Authorization header utilisant le schéma Bearer. Entrez 'Bearer' [espace] puis votre token dans le champ ci-dessous.\n\nExemple: \"Bearer 12345abcdef\"",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer",
-        BearerFormat = "JWT"
-    });
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
-    });
-
-    // Inclure les commentaires XML pour la documentation
-    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        options.IncludeXmlComments(xmlPath);
-    }
-});
+builder.Services.AddProblemDetails();
 
 builder.Services.AddControllers()
 .AddJsonOptions(options =>
 {
-    options.JsonSerializerOptions.WriteIndented = true;
+    options.JsonSerializerOptions.WriteIndented = builder.Environment.IsDevelopment();
     options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
 });
 
-// Configuration pour que toutes les routes soient en minuscules
+// Configure lowercase routes
 builder.Services.Configure<RouteOptions>(options =>
 {
     options.LowercaseUrls = true;
@@ -133,29 +32,69 @@ builder.Services.Configure<RouteOptions>(options =>
 });
 
 var app = builder.Build();
+var isDevelopment = app.Environment.IsDevelopment();
 
 // Configure the HTTP request pipeline.
-// if (app.Environment.IsDevelopment())
-// {
+if (app.Environment.IsDevelopment())
+{
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "DISCORD API v1");
-        options.RoutePrefix = string.Empty; // Swagger UI à la racine
+        options.RoutePrefix = string.Empty; // Swagger UI at the root
         options.DisplayRequestDuration();
         options.EnableTryItOutByDefault();
     });
-// }
+}
+
+app.UseExceptionHandler(exceptionHandlerApp =>
+{
+    exceptionHandlerApp.Run(async context =>
+    {
+        var exceptionHandlerFeature = context.Features.Get<IExceptionHandlerFeature>();
+        if (exceptionHandlerFeature?.Error is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            return;
+        }
+
+        var (statusCode, title) = exceptionHandlerFeature.Error switch
+        {
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized."),
+            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
+        };
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = title
+        };
+
+        problemDetails.Extensions["traceId"] = context.TraceIdentifier;
+        if (isDevelopment)
+        {
+            problemDetails.Extensions["errorType"] = exceptionHandlerFeature.Error.GetType().FullName;
+            problemDetails.Extensions["errorMessage"] = exceptionHandlerFeature.Error.Message;
+        }
+
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/problem+json";
+
+        await context.Response.WriteAsJsonAsync(problemDetails);
+    });
+});
 
 app.UseHttpsRedirection();
 
-// CORS avant auth
+// CORS before auth
 app.UseCors("FrontendCors");
 
-// Middleware d'authentification et d'autorisation
+// Authentication and authorization
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

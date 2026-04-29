@@ -1,4 +1,5 @@
 using Discord.Data;
+using Discord.Mapping;
 using Discord.Models.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,14 +17,9 @@ public class UserService : IUserService
     public async Task<IEnumerable<UserDto>> GetAllUsersAsync()
     {
         return await _context.Users
+            .AsNoTracking()
             .OrderBy(u => u.Username)
-            .Select(u => new UserDto
-            {
-                Id = u.Id,
-                Username = u.Username,
-                Email = u.Email,
-                CreatedAt = u.CreatedAt
-            })
+            .Select(DtoMappings.UserToDto)
             .ToListAsync();
     }
 }

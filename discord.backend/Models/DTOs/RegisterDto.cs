@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations;
 namespace Discord.Models.DTOs;
 
 /// <summary>
-/// DTO pour l'enregistrement d'un nouvel utilisateur
+/// DTO for registering a new user.
 /// </summary>
 public class RegisterDto
 {
     /// <summary>
-    /// Nom d'utilisateur (minimum 3 caractères)
+    /// Username (minimum 3 characters)
     /// </summary>
     /// <example>john_doe</example>
     [Required(ErrorMessage = "Le nom d'utilisateur est requis")]
@@ -16,7 +16,7 @@ public class RegisterDto
     public string Username { get; set; } = string.Empty;
 
     /// <summary>
-    /// Adresse email valide
+    /// Valid email address
     /// </summary>
     /// <example>john@example.com</example>
     [Required(ErrorMessage = "L'email est requis")]
@@ -24,7 +24,7 @@ public class RegisterDto
     public string Email { get; set; } = string.Empty;
 
     /// <summary>
-    /// Mot de passe (minimum 6 caractères)
+    /// Password (minimum 6 characters)
     /// </summary>
     /// <example>password123</example>
     [Required(ErrorMessage = "Le mot de passe est requis")]

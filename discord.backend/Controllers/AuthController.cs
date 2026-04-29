@@ -19,13 +19,13 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Enregistre un nouvel utilisateur et retourne les tokens d'authentification
+    /// Registers a new user and returns authentication tokens.
     /// </summary>
-    /// <param name="registerDto">Informations d'enregistrement (username, email, password)</param>
-    /// <returns>Tokens d'authentification (accessToken et refreshToken)</returns>
-    /// <response code="200">Enregistrement réussi, tokens retournés</response>
-    /// <response code="400">Erreur de validation ou utilisateur déjà existant</response>
-    /// <response code="500">Erreur serveur</response>
+    /// <param name="registerDto">Registration information (username, email, password)</param>
+    /// <returns>Authentication tokens (accessToken and refreshToken)</returns>
+    /// <response code="200">Registration succeeded</response>
+    /// <response code="400">Validation error or user already exists</response>
+    /// <response code="500">Server error</response>
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
@@ -50,13 +50,13 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Connecte un utilisateur et retourne les tokens d'authentification
+    /// Logs in a user and returns authentication tokens.
     /// </summary>
-    /// <param name="loginDto">Identifiants de connexion (emailOrUsername, password)</param>
-    /// <returns>Tokens d'authentification (accessToken et refreshToken)</returns>
-    /// <response code="200">Connexion réussie, tokens retournés</response>
-    /// <response code="401">Email/Username ou mot de passe incorrect</response>
-    /// <response code="500">Erreur serveur</response>
+    /// <param name="loginDto">Credentials (emailOrUsername, password)</param>
+    /// <returns>Authentication tokens (accessToken and refreshToken)</returns>
+    /// <response code="200">Login succeeded</response>
+    /// <response code="401">Invalid credentials</response>
+    /// <response code="500">Server error</response>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
@@ -81,13 +81,13 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Rafraîchit le token d'accès avec un refresh token valide
+    /// Refreshes the access token using a valid refresh token.
     /// </summary>
-    /// <param name="refreshTokenDto">Token de rafraîchissement</param>
-    /// <returns>Nouveaux tokens d'authentification</returns>
-    /// <response code="200">Tokens rafraîchis avec succès</response>
-    /// <response code="401">Refresh token invalide ou expiré</response>
-    /// <response code="500">Erreur serveur</response>
+    /// <param name="refreshTokenDto">Refresh token</param>
+    /// <returns>New authentication tokens</returns>
+    /// <response code="200">Tokens refreshed successfully</response>
+    /// <response code="401">Refresh token is invalid or expired</response>
+    /// <response code="500">Server error</response>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
@@ -112,14 +112,14 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Révoque un refresh token (déconnexion). Nécessite une authentification.
+    /// Revokes a refresh token (logout). Requires authentication.
     /// </summary>
-    /// <param name="refreshTokenDto">Token de rafraîchissement à révoquer</param>
-    /// <returns>Message de confirmation</returns>
-    /// <response code="200">Token révoqué avec succès</response>
-    /// <response code="400">Token invalide</response>
-    /// <response code="401">Non authentifié</response>
-    /// <response code="500">Erreur serveur</response>
+    /// <param name="refreshTokenDto">Refresh token to revoke</param>
+    /// <returns>Confirmation message</returns>
+    /// <response code="200">Token revoked successfully</response>
+    /// <response code="400">Invalid token</response>
+    /// <response code="401">Unauthenticated</response>
+    /// <response code="500">Server error</response>
     [HttpPost("revoke")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -145,11 +145,11 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Récupère les informations de l'utilisateur actuellement authentifié
+    /// Gets information about the currently authenticated user.
     /// </summary>
-    /// <returns>Informations de l'utilisateur (Id, Username, Email)</returns>
-    /// <response code="200">Informations utilisateur retournées</response>
-    /// <response code="401">Non authentifié</response>
+    /// <returns>User information (Id, Username, Email)</returns>
+    /// <response code="200">User information returned</response>
+    /// <response code="401">Unauthenticated</response>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -169,18 +169,18 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Vérifie si le token d'accès actuel est valide.
+    /// Verifies whether the current access token is valid.
     /// </summary>
-    /// <returns>Un objet indiquant si le token est valide</returns>
-    /// <response code="200">Token valide</response>
-    /// <response code="401">Token invalide ou expiré</response>
+    /// <returns>An object indicating whether the token is valid</returns>
+    /// <response code="200">Valid token</response>
+    /// <response code="401">Invalid or expired token</response>
     [HttpGet("validate")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult> ValidateToken()
     {
-        // Si on est dans cette action, le token a déjà été validé par le middleware JWT
+        // If this action is reached, the token has already been validated by JWT middleware
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
         if (userId == null)
