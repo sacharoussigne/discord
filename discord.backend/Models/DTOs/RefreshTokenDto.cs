@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations;
 namespace Discord.Models.DTOs;
 
 /// <summary>
-/// DTO pour le rafraîchissement d'un token
+/// DTO for refreshing an access token.
 /// </summary>
 public class RefreshTokenDto
 {
     /// <summary>
-    /// Token de rafraîchissement obtenu lors de la connexion ou de l'enregistrement
+    /// Refresh token obtained during login or registration
     /// </summary>
     /// <example>base64encodedrefreshtoken...</example>
     [Required(ErrorMessage = "Le refresh token est requis")]

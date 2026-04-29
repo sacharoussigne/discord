@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Discord.Models.DTOs;
 
 /// <summary>
-/// Représentation publique d'un serveur
+/// Public representation of a server.
 /// </summary>
 public class ServerDto
 {
@@ -15,8 +15,7 @@ public class ServerDto
 }
 
 /// <summary>
-/// Payload pour la création d'un serveur.
-/// Pour l'instant seul le nom est pris en compte.
+/// Payload for server creation.
 /// </summary>
 public class CreateServerDto
 {
@@ -26,8 +25,7 @@ public class CreateServerDto
 }
 
 /// <summary>
-/// Payload pour la mise à jour d'un serveur.
-/// Pour l'instant seul le nom est pris en compte.
+/// Payload for server update.
 /// </summary>
 public class UpdateServerDto
 {

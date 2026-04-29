@@ -3,19 +3,19 @@ using System.ComponentModel.DataAnnotations;
 namespace Discord.Models.DTOs;
 
 /// <summary>
-/// DTO pour la connexion d'un utilisateur
+/// DTO for user login.
 /// </summary>
 public class LoginDto
 {
     /// <summary>
-    /// Email ou nom d'utilisateur
+    /// Email or username
     /// </summary>
     /// <example>john@example.com</example>
     [Required(ErrorMessage = "L'email ou le nom d'utilisateur est requis")]
     public string EmailOrUsername { get; set; } = string.Empty;
 
     /// <summary>
-    /// Mot de passe de l'utilisateur
+    /// User password
     /// </summary>
     /// <example>password123</example>
     [Required(ErrorMessage = "Le mot de passe est requis")]

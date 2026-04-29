@@ -1,4 +1,6 @@
 using Discord.Data;
+using Discord.Errors;
+using Discord.Mapping;
 using Discord.Models;
 using Discord.Models.DTOs;
 using Microsoft.EntityFrameworkCore;
@@ -28,42 +30,75 @@ public class ServerService : IServerService
             .AnyAsync(s => s.Id == serverId && s.OwnerId == userId);
     }
 
+    private static ApiException ForbiddenNotOwner() =>
+        new(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
+
+    private static ApiException ForbiddenNotMember() =>
+        new(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
+
+    private static ApiException NotFoundServer() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
+
+    private static ApiException NotFoundCategory() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+
+    private static ApiException NotFoundChannel() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
+
+    private static ApiException NotFoundMessage() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
+
+    private async Task EnsureMemberAsync(int serverId, int userId)
+    {
+        if (!await IsUserMemberOfServerAsync(serverId, userId))
+        {
+            throw ForbiddenNotMember();
+        }
+    }
+
+    private async Task EnsureOwnerAsync(int serverId, int userId)
+    {
+        if (!await IsUserOwnerOfServerAsync(serverId, userId))
+        {
+            throw ForbiddenNotOwner();
+        }
+    }
+
     public async Task<IEnumerable<ServerDto>> GetServersForUserAsync(int userId)
     {
         return await _context.Servers
+            .AsNoTracking()
             .Where(s =>
                 s.OwnerId == userId ||
                 s.ServerUsers.Any(su => su.UserId == userId))
             .OrderBy(s => s.Name)
-            .Select(s => new ServerDto
-            {
-                Id = s.Id,
-                Name = s.Name,
-                OwnerId = s.OwnerId,
-                CreatedAt = s.CreatedAt,
-                UpdatedAt = s.UpdatedAt
-            })
+            .Select(DtoMappings.ServerToDto)
             .ToListAsync();
     }
 
-    public async Task<ServerDto?> GetServerByIdAsync(int serverId, int userId)
+    public async Task<ServerDto> GetServerByIdAsync(int serverId, int userId)
     {
-        var server = await _context.Servers
-            .FirstOrDefaultAsync(s => s.Id == serverId && s.OwnerId == userId);
+        var result = await _context.Servers
+            .AsNoTracking()
+            .Where(s => s.Id == serverId)
+            .Select(s => new
+            {
+                s.OwnerId,
+                Dto = new ServerDto
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    OwnerId = s.OwnerId,
+                    CreatedAt = s.CreatedAt,
+                    UpdatedAt = s.UpdatedAt
+                }
+            })
+            .FirstOrDefaultAsync();
 
-        if (server == null)
-        {
-            return null;
-        }
+        if (result is null) throw NotFoundServer();
+        if (result.OwnerId != userId) throw ForbiddenNotOwner();
 
-        return new ServerDto
-        {
-            Id = server.Id,
-            Name = server.Name,
-            OwnerId = server.OwnerId,
-            CreatedAt = server.CreatedAt,
-            UpdatedAt = server.UpdatedAt
-        };
+        return result.Dto;
     }
 
     public async Task<ServerDto> CreateServerAsync(CreateServerDto dto, int ownerId)
@@ -78,7 +113,7 @@ public class ServerService : IServerService
 
         _context.Servers.Add(server);
 
-        // Le propriétaire est aussi membre du serveur
+        // The owner is also a server member
         _context.ServerUsers.Add(new ServerUser
         {
             Server = server,
@@ -88,53 +123,49 @@ public class ServerService : IServerService
 
         await _context.SaveChangesAsync();
 
-        return new ServerDto
-        {
-            Id = server.Id,
-            Name = server.Name,
-            OwnerId = server.OwnerId,
-            CreatedAt = server.CreatedAt,
-            UpdatedAt = server.UpdatedAt
-        };
+        return await _context.Servers
+            .AsNoTracking()
+            .Where(s => s.Id == server.Id)
+            .Select(DtoMappings.ServerToDto)
+            .FirstAsync();
     }
 
-    public async Task<ServerDto?> UpdateServerAsync(int serverId, UpdateServerDto dto, int userId)
+    public async Task<ServerDto> UpdateServerAsync(int serverId, UpdateServerDto dto, int userId)
     {
-        var server = await _context.Servers
-            .FirstOrDefaultAsync(s => s.Id == serverId && s.OwnerId == userId);
-
-        if (server == null)
+        var server = await _context.Servers.FirstOrDefaultAsync(s => s.Id == serverId);
+        if (server is null)
         {
-            return null;
+            throw NotFoundServer();
         }
+
+        if (server.OwnerId != userId) throw ForbiddenNotOwner();
 
         server.Name = dto.Name;
         server.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
 
-        return new ServerDto
-        {
-            Id = server.Id,
-            Name = server.Name,
-            OwnerId = server.OwnerId,
-            CreatedAt = server.CreatedAt,
-            UpdatedAt = server.UpdatedAt
-        };
+        return await _context.Servers
+            .AsNoTracking()
+            .Where(s => s.Id == server.Id)
+            .Select(DtoMappings.ServerToDto)
+            .FirstAsync();
     }
 
     public async Task<bool> DeleteServerAsync(int serverId, int userId)
     {
         var server = await _context.Servers
             .Include(s => s.ServerUsers)
-            .FirstOrDefaultAsync(s => s.Id == serverId && s.OwnerId == userId);
+            .FirstOrDefaultAsync(s => s.Id == serverId);
 
-        if (server == null)
+        if (server is null)
         {
-            return false;
+            throw NotFoundServer();
         }
 
-        // Supprimer les liens ServerUser puis le serveur
+        if (server.OwnerId != userId) throw ForbiddenNotOwner();
+
+        // Delete ServerUser links first, then delete the server
         _context.ServerUsers.RemoveRange(server.ServerUsers);
         _context.Servers.Remove(server);
 
@@ -145,59 +176,39 @@ public class ServerService : IServerService
 
     public async Task<IEnumerable<ServerCategoryDto>> GetCategoriesForServerAsync(int serverId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            return Enumerable.Empty<ServerCategoryDto>();
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         return await _context.ServerCategories
+            .AsNoTracking()
             .Where(c => c.ServerId == serverId)
             .OrderBy(c => c.Name)
-            .Select(c => new ServerCategoryDto
-            {
-                Id = c.Id,
-                ServerId = c.ServerId,
-                Name = c.Name,
-                CreatedAt = c.CreatedAt,
-                UpdatedAt = c.UpdatedAt
-            })
+            .Select(DtoMappings.ServerCategoryToDto)
             .ToListAsync();
     }
 
-    public async Task<ServerCategoryDto?> GetCategoryByIdAsync(int serverId, int categoryId, int userId)
+    public async Task<ServerCategoryDto> GetCategoryByIdAsync(int serverId, int categoryId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            return null;
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         var category = await _context.ServerCategories
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == categoryId && c.ServerId == serverId);
 
         if (category == null)
         {
-            return null;
+            throw NotFoundCategory();
         }
 
-        return new ServerCategoryDto
-        {
-            Id = category.Id,
-            ServerId = category.ServerId,
-            Name = category.Name,
-            CreatedAt = category.CreatedAt,
-            UpdatedAt = category.UpdatedAt
-        };
+        return await _context.ServerCategories
+            .AsNoTracking()
+            .Where(c => c.Id == category.Id)
+            .Select(DtoMappings.ServerCategoryToDto)
+            .FirstAsync();
     }
 
-    public async Task<ServerCategoryDto?> CreateCategoryAsync(int serverId, CreateServerCategoryDto dto, int userId)
+    public async Task<ServerCategoryDto> CreateCategoryAsync(int serverId, CreateServerCategoryDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return null;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = new ServerCategory
         {
@@ -210,30 +221,23 @@ public class ServerService : IServerService
         _context.ServerCategories.Add(category);
         await _context.SaveChangesAsync();
 
-        return new ServerCategoryDto
-        {
-            Id = category.Id,
-            ServerId = category.ServerId,
-            Name = category.Name,
-            CreatedAt = category.CreatedAt,
-            UpdatedAt = category.UpdatedAt
-        };
+        return await _context.ServerCategories
+            .AsNoTracking()
+            .Where(c => c.Id == category.Id)
+            .Select(DtoMappings.ServerCategoryToDto)
+            .FirstAsync();
     }
 
-    public async Task<ServerCategoryDto?> UpdateCategoryAsync(int serverId, int categoryId, UpdateServerCategoryDto dto, int userId)
+    public async Task<ServerCategoryDto> UpdateCategoryAsync(int serverId, int categoryId, UpdateServerCategoryDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return null;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = await _context.ServerCategories
             .FirstOrDefaultAsync(c => c.Id == categoryId && c.ServerId == serverId);
 
         if (category == null)
         {
-            return null;
+            throw NotFoundCategory();
         }
 
         category.Name = dto.Name;
@@ -241,30 +245,23 @@ public class ServerService : IServerService
 
         await _context.SaveChangesAsync();
 
-        return new ServerCategoryDto
-        {
-            Id = category.Id,
-            ServerId = category.ServerId,
-            Name = category.Name,
-            CreatedAt = category.CreatedAt,
-            UpdatedAt = category.UpdatedAt
-        };
+        return await _context.ServerCategories
+            .AsNoTracking()
+            .Where(c => c.Id == category.Id)
+            .Select(DtoMappings.ServerCategoryToDto)
+            .FirstAsync();
     }
 
     public async Task<bool> DeleteCategoryAsync(int serverId, int categoryId, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return false;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = await _context.ServerCategories
             .FirstOrDefaultAsync(c => c.Id == categoryId && c.ServerId == serverId);
 
         if (category == null)
         {
-            return false;
+            throw NotFoundCategory();
         }
 
         _context.ServerCategories.Remove(category);
@@ -275,61 +272,39 @@ public class ServerService : IServerService
 
     public async Task<IEnumerable<ChannelDto>> GetChannelsForServerAsync(int serverId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            return Enumerable.Empty<ChannelDto>();
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         return await _context.Channels
+            .AsNoTracking()
             .Where(ch => ch.ServerId == serverId)
             .OrderBy(ch => ch.Name)
-            .Select(ch => new ChannelDto
-            {
-                Id = ch.Id,
-                ServerId = ch.ServerId,
-                CategoryId = ch.CategoryId,
-                Name = ch.Name,
-                CreatedAt = ch.CreatedAt,
-                UpdatedAt = ch.UpdatedAt
-            })
+            .Select(DtoMappings.ChannelToDto)
             .ToListAsync();
     }
 
-    public async Task<ChannelDto?> GetChannelByIdAsync(int serverId, int channelId, int userId)
+    public async Task<ChannelDto> GetChannelByIdAsync(int serverId, int channelId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            return null;
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         var channel = await _context.Channels
+            .AsNoTracking()
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel == null)
         {
-            return null;
+            throw NotFoundChannel();
         }
 
-        return new ChannelDto
-        {
-            Id = channel.Id,
-            ServerId = channel.ServerId,
-            CategoryId = channel.CategoryId,
-            Name = channel.Name,
-            CreatedAt = channel.CreatedAt,
-            UpdatedAt = channel.UpdatedAt
-        };
+        return await _context.Channels
+            .AsNoTracking()
+            .Where(ch => ch.Id == channel.Id)
+            .Select(DtoMappings.ChannelToDto)
+            .FirstAsync();
     }
 
-    public async Task<ChannelDto?> CreateChannelAsync(int serverId, CreateChannelDto dto, int userId)
+    public async Task<ChannelDto> CreateChannelAsync(int serverId, CreateChannelDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return null;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         if (dto.CategoryId.HasValue)
         {
@@ -338,7 +313,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                return null;
+                throw NotFoundCategory();
             }
         }
 
@@ -354,31 +329,23 @@ public class ServerService : IServerService
         _context.Channels.Add(channel);
         await _context.SaveChangesAsync();
 
-        return new ChannelDto
-        {
-            Id = channel.Id,
-            ServerId = channel.ServerId,
-            CategoryId = channel.CategoryId,
-            Name = channel.Name,
-            CreatedAt = channel.CreatedAt,
-            UpdatedAt = channel.UpdatedAt
-        };
+        return await _context.Channels
+            .AsNoTracking()
+            .Where(ch => ch.Id == channel.Id)
+            .Select(DtoMappings.ChannelToDto)
+            .FirstAsync();
     }
 
-    public async Task<ChannelDto?> UpdateChannelAsync(int serverId, int channelId, UpdateChannelDto dto, int userId)
+    public async Task<ChannelDto> UpdateChannelAsync(int serverId, int channelId, UpdateChannelDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return null;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var channel = await _context.Channels
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel == null)
         {
-            return null;
+            throw NotFoundChannel();
         }
 
         if (dto.CategoryId.HasValue)
@@ -388,7 +355,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                return null;
+                throw NotFoundCategory();
             }
         }
 
@@ -398,31 +365,23 @@ public class ServerService : IServerService
 
         await _context.SaveChangesAsync();
 
-        return new ChannelDto
-        {
-            Id = channel.Id,
-            ServerId = channel.ServerId,
-            CategoryId = channel.CategoryId,
-            Name = channel.Name,
-            CreatedAt = channel.CreatedAt,
-            UpdatedAt = channel.UpdatedAt
-        };
+        return await _context.Channels
+            .AsNoTracking()
+            .Where(ch => ch.Id == channel.Id)
+            .Select(DtoMappings.ChannelToDto)
+            .FirstAsync();
     }
 
     public async Task<bool> DeleteChannelAsync(int serverId, int channelId, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            return false;
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var channel = await _context.Channels
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel == null)
         {
-            return false;
+            throw NotFoundChannel();
         }
 
         _context.Channels.Remove(channel);
@@ -436,7 +395,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return Enumerable.Empty<ChatDto>();
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var channelExists = await _context.Channels
@@ -444,35 +403,27 @@ public class ServerService : IServerService
 
         if (!channelExists)
         {
-            return Enumerable.Empty<ChatDto>();
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         return await _context.Chats
+            .AsNoTracking()
             .Where(ch => ch.ChannelId == channelId)
-            .Include(ch => ch.Sender)
             .OrderBy(ch => ch.CreatedAt)
-            .Select(ch => new ChatDto
-            {
-                Id = ch.Id,
-                ChannelId = ch.ChannelId,
-                SenderId = ch.SenderId,
-                SenderUsername = ch.Sender.Username,
-                Content = ch.Content,
-                HasBeenEdited = ch.HasBeenEdited,
-                CreatedAt = ch.CreatedAt
-            })
+            .Select(DtoMappings.ChatToDto)
             .ToListAsync();
     }
 
-    public async Task<ChatDto?> GetChatByIdAsync(int serverId, int channelId, int chatId, int userId)
+    public async Task<ChatDto> GetChatByIdAsync(int serverId, int channelId, int chatId, int userId)
     {
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
+            .AsNoTracking()
             .Include(ch => ch.Channel)
             .Include(ch => ch.Sender)
             .FirstOrDefaultAsync(ch =>
@@ -482,35 +433,36 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
-        return new ChatDto
-        {
-            Id = chat.Id,
-            ChannelId = chat.ChannelId,
-            SenderId = chat.SenderId,
-            SenderUsername = chat.Sender.Username,
-            Content = chat.Content,
-            HasBeenEdited = chat.HasBeenEdited,
-            CreatedAt = chat.CreatedAt
-        };
+        return await _context.Chats
+            .AsNoTracking()
+            .Where(ch => ch.Id == chat.Id)
+            .Select(DtoMappings.ChatToDto)
+            .FirstAsync();
     }
 
-    public async Task<ChatDto?> CreateChatAsync(int serverId, int channelId, CreateChatDto dto, int userId)
+    public async Task<ChatDto> CreateChatAsync(int serverId, int channelId, CreateChatDto dto, int userId)
     {
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
+
+        var senderUsername = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.Username)
+            .FirstOrDefaultAsync() ?? string.Empty;
 
         var channel = await _context.Channels
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel is null)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         var chat = new Chat
@@ -530,22 +482,19 @@ public class ServerService : IServerService
             Id = chat.Id,
             ChannelId = chat.ChannelId,
             SenderId = chat.SenderId,
-            SenderUsername = (await _context.Users
-                .Where(u => u.Id == chat.SenderId)
-                .Select(u => u.Username)
-                .FirstAsync()),
+            SenderUsername = senderUsername,
             Content = chat.Content,
             HasBeenEdited = chat.HasBeenEdited,
             CreatedAt = chat.CreatedAt
         };
     }
 
-    public async Task<ChatDto?> UpdateChatAsync(int serverId, int channelId, int chatId, UpdateChatDto dto, int userId)
+    public async Task<ChatDto> UpdateChatAsync(int serverId, int channelId, int chatId, UpdateChatDto dto, int userId)
     {
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
@@ -559,7 +508,7 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            return null;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
         chat.Content = dto.Content;
@@ -583,7 +532,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return false;
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
@@ -596,7 +545,7 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            return false;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
         _context.Chats.Remove(chat);
@@ -610,20 +559,15 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            return Enumerable.Empty<UserDto>();
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         return await _context.ServerUsers
+            .AsNoTracking()
             .Where(su => su.ServerId == serverId)
-            .Include(su => su.User)
             .OrderBy(su => su.User.Username)
-            .Select(su => new UserDto
-            {
-                Id = su.User.Id,
-                Username = su.User.Username,
-                Email = su.User.Email,
-                CreatedAt = su.User.CreatedAt
-            })
+            .Select(su => su.User)
+            .Select(DtoMappings.UserToDto)
             .ToListAsync();
     }
 
@@ -632,13 +576,13 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            return false;
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var userExists = await _context.Users.AnyAsync(u => u.Id == targetUserId);
         if (!userExists)
         {
-            return false;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.UserNotFound, "User not found.");
         }
 
         var alreadyMember = await _context.ServerUsers

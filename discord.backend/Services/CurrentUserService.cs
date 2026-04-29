@@ -3,7 +3,7 @@ using System.Security.Claims;
 namespace Discord.Services;
 
 /// <summary>
-/// Implémentation par défaut de ICurrentUserService basée sur IHttpContextAccessor.
+/// Default ICurrentUserService implementation based on IHttpContextAccessor.
 /// </summary>
 public class CurrentUserService : ICurrentUserService
 {

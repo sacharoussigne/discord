@@ -20,7 +20,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Table de jointure ServerUser (n-n)
+        // ServerUser join table (many-to-many)
         modelBuilder.Entity<ServerUser>()
             .HasKey(su => new { su.ServerId, su.UserId });
 

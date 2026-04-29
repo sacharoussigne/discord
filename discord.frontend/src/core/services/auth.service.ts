@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import { User } from '../classes/user.model';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
+
+import { environment } from '../../environments/environment';
 
 interface AuthenticationResponse {
   accessToken: string;
@@ -17,10 +19,16 @@ interface AuthenticationResponse {
 export class AuthService {
   user = signal<User | null>(null);
 
-  constructor(private http: HttpClient) { }
+  private readonly baseUrl = environment.apiBaseUrl;
+
+  constructor(private http: HttpClient) {}
 
   signin(email: string, password: string) {
-    return this.http.post<AuthenticationResponse>('http://localhost:5000/api/auth/login', { emailOrUsername: email, password })
+    return this.http
+      .post<AuthenticationResponse>(`${this.baseUrl}/api/auth/login`, {
+        emailOrUsername: email,
+        password,
+      })
       .pipe(
         tap({
           next: (auth) => this.handleAuthentication(auth),
@@ -29,7 +37,12 @@ export class AuthService {
   }
 
   signup(username: string, email: string, password: string) {
-    return this.http.post<AuthenticationResponse>('http://localhost:5000/api/auth/register', { username, email, password })
+    return this.http
+      .post<AuthenticationResponse>(`${this.baseUrl}/api/auth/register`, {
+        username,
+        email,
+        password,
+      })
       .pipe(
         tap({
           next: (auth) => this.handleAuthentication(auth),
@@ -41,11 +54,7 @@ export class AuthService {
     return this.http.get<{
       isSuccess: boolean;
       user: User;
-    }>('http://localhost:5000/api/auth/validate', {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('forkdiscord_access_token')}`
-      }
-    })
+    }>(`${this.baseUrl}/api/auth/validate`);
   }
 
   private handleAuthentication(auth: AuthenticationResponse) {
@@ -59,5 +68,13 @@ export class AuthService {
 
   getAccessToken() {
     return localStorage.getItem('forkdiscord_access_token');
+  }
+
+  logout() {
+    this.user.set(null);
+    localStorage.removeItem('forkdiscord_access_token');
+    localStorage.removeItem('forkdiscord_refresh_token');
+    localStorage.removeItem('forkdiscord_expires_at');
+    localStorage.removeItem('forkdiscord_token_type');
   }
 }

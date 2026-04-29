@@ -1,27 +1,27 @@
 namespace Discord.Models.DTOs;
 
 /// <summary>
-/// Représentation publique d'un utilisateur (sans mot de passe)
+/// Public representation of a user (no password).
 /// </summary>
 public class UserDto
 {
     /// <summary>
-    /// Identifiant unique de l'utilisateur
+    /// Unique user identifier
     /// </summary>
     public int Id { get; set; }
 
     /// <summary>
-    /// Nom d'utilisateur
+    /// Username
     /// </summary>
     public string Username { get; set; } = string.Empty;
 
     /// <summary>
-    /// Adresse email de l'utilisateur
+    /// User email address
     /// </summary>
     public string Email { get; set; } = string.Empty;
 
     /// <summary>
-    /// Date de création du compte
+    /// Account creation date
     /// </summary>
     public DateTime CreatedAt { get; set; }
 }
