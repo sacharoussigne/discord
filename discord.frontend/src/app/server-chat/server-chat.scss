@@ -4,7 +4,7 @@
     grid-area: page;
     display: flex;
     flex-direction: column;
-    background-color: #313338;
+    background-color: var(--bg-0);
     min-width: 0;
     min-height: 0;
     height: 100%;
@@ -49,7 +49,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background-color: #313338;
+    background-color: var(--bg-0);
     border-bottom: 1px solid color-mix(
         in oklab,
         hsl(240 calc(1 * 4%) 60.784% / 0.12) 100%,
@@ -66,14 +66,14 @@
 }
 
 .server-chat__channelHash {
-    color: #80848e;
+    color: var(--text-muted-2);
     font-size: 16px;
     font-weight: 500;
 }
 
 .server-chat__channelName {
     margin: 0;
-    color: #f2f3f5;
+    color: var(--text-1);
     font-size: 16px;
     font-weight: 600;
 }
@@ -90,7 +90,7 @@
     background: transparent;
     padding: 4px;
     border-radius: 4px;
-    color: #b9bbbe;
+    color: var(--text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -99,12 +99,11 @@
 
     &:hover {
         background-color: #404249;
-        color: #dbdee1;
+        color: var(--text-2);
     }
 
-    svg {
-        width: 20px;
-        height: 20px;
+    iconify-icon {
+        display: inline-flex;
     }
 }
 
@@ -155,7 +154,7 @@
 }
 
 .server-chat__dateSeparatorText {
-    color: #b9bbbe;
+    color: var(--text-muted);
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
@@ -212,7 +211,7 @@
 }
 
 .server-chat__authorName {
-    color: #f2f3f5;
+    color: var(--text-1);
     font-size: 16px;
     font-weight: 500;
     cursor: pointer;
@@ -223,8 +222,8 @@
 }
 
 .server-chat__botBadge {
-    background-color: #5865f2;
-    color: #ffffff;
+    background-color: var(--brand);
+    color: var(--text-0);
     font-size: 10px;
     font-weight: 700;
     padding: 2px 6px;
@@ -234,13 +233,13 @@
 }
 
 .server-chat__timestamp {
-    color: #80848e;
+    color: var(--text-muted-2);
     font-size: 12px;
     font-weight: 400;
 }
 
 .server-chat__messageText {
-    color: #dbdee1;
+    color: var(--text-2);
     font-size: 16px;
     line-height: 1.375;
     word-wrap: break-word;
@@ -248,7 +247,7 @@
 }
 
 .server-chat__edited {
-    color: #80848e;
+    color: var(--text-muted-2);
     font-size: 12px;
     font-style: italic;
     margin-left: 4px;
@@ -266,8 +265,8 @@
 .server-chat__members {
     width: 240px;
     max-width: 260px;
-    border-left: 1px solid #1f2124;
-    background-color: #2b2d31;
+    border-left: 1px solid var(--border-subtle);
+    background-color: var(--bg-1);
     display: flex;
     flex-direction: column;
 }
@@ -277,20 +276,20 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #1f2124;
+    border-bottom: 1px solid var(--border-subtle);
 }
 
 .server-chat__membersTitle {
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
-    color: #949ba4;
+    color: var(--text-muted);
 }
 
 .server-chat__membersCount {
     font-size: 12px;
     font-weight: 500;
-    color: #949ba4;
+    color: var(--text-muted);
 }
 
 .server-chat__membersList {
@@ -306,7 +305,7 @@
     align-items: center;
     gap: 8px;
     margin-top: 24px;
-    color: #b9bbbe;
+    color: var(--text-muted);
     font-size: 14px;
 }
 
@@ -317,7 +316,7 @@
     padding: 4px 4px;
     border-radius: 4px;
     cursor: pointer;
-    color: #dbdee1;
+    color: var(--text-2);
 
     &:hover {
         background-color: #393c43;
@@ -334,7 +333,7 @@
     justify-content: center;
     font-size: 14px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text-0);
     flex-shrink: 0;
 }
 
@@ -354,7 +353,7 @@
 
 .server-chat__memberSub {
     font-size: 12px;
-    color: #949ba4;
+    color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -371,7 +370,7 @@
     transition: border-color 0.15s ease;
 
     &:focus-within {
-        border-color: #00a8fc;
+        border-color: var(--focus);
     }
 }
 
@@ -381,7 +380,7 @@
     background: transparent;
     padding: 8px;
     border-radius: 4px;
-    color: #b9bbbe;
+    color: var(--text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -391,12 +390,11 @@
 
     &:hover {
         background-color: #404249;
-        color: #dbdee1;
+        color: var(--text-2);
     }
 
-    svg {
-        width: 20px;
-        height: 20px;
+    iconify-icon {
+        display: inline-flex;
     }
 }
 
@@ -405,12 +403,12 @@
     border: none;
     outline: none;
     background: transparent;
-    color: #f2f3f5;
+    color: var(--text-1);
     font-size: 16px;
     padding: 12px 0;
     min-width: 0;
 
     &::placeholder {
-        color: #80848e;
+        color: var(--text-muted-2);
     }
 }

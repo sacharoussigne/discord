@@ -14,7 +14,7 @@
     "guildsList notice notice"
     "guildsList channelsList page";
     grid-template-columns: [start] min-content [guildsEnd] min-content [channelsEnd] 1fr [end];
-    grid-template-rows: [top] 32px [titleBarEnd] min-content [noticeEnd] 1fr [end];
+    grid-template-rows: [top] 40px [titleBarEnd] min-content [noticeEnd] 1fr [end];
     flex-grow: 1;
 }
 

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Modal } from '../components/modal/modal';
 import { ContextMenu } from '../components/context-menu/context-menu';
+import { Icon } from '../components/icon/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChannelCategory as ChannelCategoryModel } from '../../core/classes/server-category.model';
 import { Channel } from '../../core/classes/channel.model';
@@ -20,7 +21,7 @@ type ChannelCategory = ChannelCategoryModel & {
 @Component({
   selector: 'app-channels',
   standalone: true,
-  imports: [CommonModule, FormsModule, Modal, ContextMenu],
+  imports: [CommonModule, FormsModule, Modal, ContextMenu, Icon],
   templateUrl: './channels.html',
   styleUrl: './channels.scss',
 })

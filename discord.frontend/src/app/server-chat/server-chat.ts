@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Icon } from '../components/icon/icon';
 import { Channel } from '../../core/classes/channel.model';
 import { ServerService } from '../../core/services/server.service';
 import { Chat } from '../../core/classes/chat.model';
@@ -23,7 +24,7 @@ interface Message {
 @Component({
   selector: 'app-server-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, Icon],
   templateUrl: './server-chat.html',
   styleUrl: './server-chat.scss',
 })

@@ -3,7 +3,12 @@
         <div class="channels__header">
             <button class="channels__serverName" type="button" (click)="onServerNameClick($event)">
                 <span class="channels__serverNameText">{{ serverName() || 'Mon super serveur' }}</span>
-                <span class="channels__serverNameChevron">⌄</span>
+                <app-icon
+                    class="channels__serverNameChevron"
+                    [class.channels__serverNameChevron--open]="isServerMenuOpen()"
+                    name="mdi:chevron-down"
+                    [size]="18"
+                ></app-icon>
             </button>
 
             @if (isServerMenuOpen()) {
@@ -48,7 +53,7 @@
                 <section class="channels__category">
                     <div class="channels__categoryHeaderWrapper">
                         <button class="channels__categoryHeader" type="button">
-                            <span class="channels__categoryChevron">⌄</span>
+                            <app-icon class="channels__categoryChevron" name="mdi:chevron-down" [size]="16"></app-icon>
                             <span class="channels__categoryName">{{ category.name }}</span>
                         </button>
                         <button
@@ -57,7 +62,7 @@
                             (click)="openCreateChannelModal(category.id)"
                             title="Créer un salon"
                         >
-                            <span class="channels__categoryAddIcon">+</span>
+                            <app-icon class="channels__categoryAddIcon" name="mdi:plus" [size]="16"></app-icon>
                         </button>
                     </div>
     
@@ -82,7 +87,9 @@
     
         <div class="channels__footer">
             <button class="channels__ctaButton" type="button" (click)="openCreateChannelModal()">
-                <span class="channels__ctaPlus">+</span>
+                <span class="channels__ctaPlus">
+                    <app-icon name="mdi:plus" [size]="14"></app-icon>
+                </span>
                 <span class="channels__ctaLabel">Créer</span>
             </button>
         </div>

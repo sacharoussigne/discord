@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Server } from '../../core/classes/server.model';
 import { Server as ServerComponent } from './server/server';
+import { Icon } from '../components/icon/icon';
 
 import { Modal } from '../components/modal/modal';
 import { ServersService } from '../../core/services/servers.service';
@@ -11,7 +12,7 @@ import { Router } from '@angular/router';
 @Component({
   selector: 'app-servers',
   standalone: true,
-  imports: [CommonModule, FormsModule, ServerComponent, Modal],
+  imports: [CommonModule, FormsModule, ServerComponent, Modal, Icon],
   templateUrl: './servers.html',
   styleUrl: './servers.scss',
 })

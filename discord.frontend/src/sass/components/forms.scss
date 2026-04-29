@@ -1,0 +1,91 @@
+:is(.channelModal__error, .serverModal__error) {
+  margin-bottom: var(--space-3);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--danger);
+  background-color: var(--bg-1);
+  color: var(--text-1);
+  font-size: 14px;
+  text-transform: initial;
+}
+
+:is(.channelModal__fieldError, .serverModal__fieldError) {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--danger);
+  text-transform: initial;
+}
+
+:is(.channelModal__label, .serverModal__label) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+:is(.channelModal__input, .serverModal__input) {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #1f2023;
+  background-color: var(--bg-2);
+  color: var(--text-1);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+:is(.channelModal__input, .serverModal__input)::placeholder {
+  color: #72767d;
+}
+
+:is(.channelModal__input, .serverModal__input):focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+
+:is(.channelModal__cancel, .serverModal__cancel) {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+
+:is(.channelModal__cancel, .serverModal__cancel):hover {
+  text-decoration: underline;
+}
+
+:is(.channelModal__confirm, .serverModal__confirm) {
+  border: none;
+  outline: none;
+  background-color: var(--brand);
+  color: var(--text-0);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+}
+
+:is(.channelModal__confirm, .serverModal__confirm):hover {
+  background-color: var(--brand-hover);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+:is(.channelModal__confirm, .serverModal__confirm):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+:is(.channelModal__confirm, .serverModal__confirm)[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
