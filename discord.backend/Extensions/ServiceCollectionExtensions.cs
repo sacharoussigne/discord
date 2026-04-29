@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json;
 using Discord.Data;
+using Discord.Errors;
 using Discord.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +82,52 @@ public static class ServiceCollectionExtensions
                 ValidAudience = jwtSettings["Audience"],
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
                 ClockSkew = TimeSpan.Zero
+            };
+
+            options.Events = new JwtBearerEvents
+            {
+                OnChallenge = async context =>
+                {
+                    if (context.Response.HasStarted) return;
+
+                    context.HandleResponse();
+
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/problem+json";
+
+                    var problem = new
+                    {
+                        title = "Unauthorized.",
+                        status = StatusCodes.Status401Unauthorized,
+                        traceId = context.HttpContext.TraceIdentifier,
+                        code = ErrorCodes.Unauthorized
+                    };
+
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(problem, new JsonSerializerOptions
+                    {
+                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                    }));
+                },
+                OnForbidden = async context =>
+                {
+                    if (context.Response.HasStarted) return;
+
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "application/problem+json";
+
+                    var problem = new
+                    {
+                        title = "Forbidden.",
+                        status = StatusCodes.Status403Forbidden,
+                        traceId = context.HttpContext.TraceIdentifier,
+                        code = ErrorCodes.Forbidden
+                    };
+
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(problem, new JsonSerializerOptions
+                    {
+                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+                    }));
+                }
             };
         });
 

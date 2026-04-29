@@ -20,6 +20,10 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
             throw new Xunit.Sdk.XunitException(
                 $"Expected 401 Unauthorized but got {(int)response.StatusCode} {response.StatusCode}. Body: {body}");
         }
+
+        var bodyUnauthorized = await response.Content.ReadAsStringAsync();
+        var problem = JsonSerializer.Deserialize<ProblemDetailsResponse>(bodyUnauthorized, JsonOptions);
+        Assert.Equal("UNAUTHORIZED", problem?.Code);
     }
 
     [Fact]

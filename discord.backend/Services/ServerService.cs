@@ -30,6 +30,40 @@ public class ServerService : IServerService
             .AnyAsync(s => s.Id == serverId && s.OwnerId == userId);
     }
 
+    private static ApiException ForbiddenNotOwner() =>
+        new(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
+
+    private static ApiException ForbiddenNotMember() =>
+        new(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
+
+    private static ApiException NotFoundServer() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
+
+    private static ApiException NotFoundCategory() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+
+    private static ApiException NotFoundChannel() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
+
+    private static ApiException NotFoundMessage() =>
+        new(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
+
+    private async Task EnsureMemberAsync(int serverId, int userId)
+    {
+        if (!await IsUserMemberOfServerAsync(serverId, userId))
+        {
+            throw ForbiddenNotMember();
+        }
+    }
+
+    private async Task EnsureOwnerAsync(int serverId, int userId)
+    {
+        if (!await IsUserOwnerOfServerAsync(serverId, userId))
+        {
+            throw ForbiddenNotOwner();
+        }
+    }
+
     public async Task<IEnumerable<ServerDto>> GetServersForUserAsync(int userId)
     {
         return await _context.Servers
@@ -44,18 +78,27 @@ public class ServerService : IServerService
 
     public async Task<ServerDto> GetServerByIdAsync(int serverId, int userId)
     {
-        var server = await _context.Servers
+        var result = await _context.Servers
             .AsNoTracking()
-            .Where(s => s.Id == serverId && s.OwnerId == userId)
-            .Select(DtoMappings.ServerToDto)
+            .Where(s => s.Id == serverId)
+            .Select(s => new
+            {
+                s.OwnerId,
+                Dto = new ServerDto
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    OwnerId = s.OwnerId,
+                    CreatedAt = s.CreatedAt,
+                    UpdatedAt = s.UpdatedAt
+                }
+            })
             .FirstOrDefaultAsync();
 
-        if (server is null)
-        {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
-        }
+        if (result is null) throw NotFoundServer();
+        if (result.OwnerId != userId) throw ForbiddenNotOwner();
 
-        return server;
+        return result.Dto;
     }
 
     public async Task<ServerDto> CreateServerAsync(CreateServerDto dto, int ownerId)
@@ -92,13 +135,10 @@ public class ServerService : IServerService
         var server = await _context.Servers.FirstOrDefaultAsync(s => s.Id == serverId);
         if (server is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
+            throw NotFoundServer();
         }
 
-        if (server.OwnerId != userId)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        if (server.OwnerId != userId) throw ForbiddenNotOwner();
 
         server.Name = dto.Name;
         server.UpdatedAt = DateTime.UtcNow;
@@ -120,13 +160,10 @@ public class ServerService : IServerService
 
         if (server is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
+            throw NotFoundServer();
         }
 
-        if (server.OwnerId != userId)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        if (server.OwnerId != userId) throw ForbiddenNotOwner();
 
         // Delete ServerUser links first, then delete the server
         _context.ServerUsers.RemoveRange(server.ServerUsers);
@@ -139,11 +176,7 @@ public class ServerService : IServerService
 
     public async Task<IEnumerable<ServerCategoryDto>> GetCategoriesForServerAsync(int serverId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         return await _context.ServerCategories
             .AsNoTracking()
@@ -155,11 +188,7 @@ public class ServerService : IServerService
 
     public async Task<ServerCategoryDto> GetCategoryByIdAsync(int serverId, int categoryId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         var category = await _context.ServerCategories
             .AsNoTracking()
@@ -167,7 +196,7 @@ public class ServerService : IServerService
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+            throw NotFoundCategory();
         }
 
         return await _context.ServerCategories
@@ -179,11 +208,7 @@ public class ServerService : IServerService
 
     public async Task<ServerCategoryDto> CreateCategoryAsync(int serverId, CreateServerCategoryDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = new ServerCategory
         {
@@ -205,18 +230,14 @@ public class ServerService : IServerService
 
     public async Task<ServerCategoryDto> UpdateCategoryAsync(int serverId, int categoryId, UpdateServerCategoryDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = await _context.ServerCategories
             .FirstOrDefaultAsync(c => c.Id == categoryId && c.ServerId == serverId);
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+            throw NotFoundCategory();
         }
 
         category.Name = dto.Name;
@@ -233,18 +254,14 @@ public class ServerService : IServerService
 
     public async Task<bool> DeleteCategoryAsync(int serverId, int categoryId, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var category = await _context.ServerCategories
             .FirstOrDefaultAsync(c => c.Id == categoryId && c.ServerId == serverId);
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+            throw NotFoundCategory();
         }
 
         _context.ServerCategories.Remove(category);
@@ -255,11 +272,7 @@ public class ServerService : IServerService
 
     public async Task<IEnumerable<ChannelDto>> GetChannelsForServerAsync(int serverId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         return await _context.Channels
             .AsNoTracking()
@@ -271,11 +284,7 @@ public class ServerService : IServerService
 
     public async Task<ChannelDto> GetChannelByIdAsync(int serverId, int channelId, int userId)
     {
-        var isMember = await IsUserMemberOfServerAsync(serverId, userId);
-        if (!isMember)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
-        }
+        await EnsureMemberAsync(serverId, userId);
 
         var channel = await _context.Channels
             .AsNoTracking()
@@ -283,7 +292,7 @@ public class ServerService : IServerService
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
+            throw NotFoundChannel();
         }
 
         return await _context.Channels
@@ -295,11 +304,7 @@ public class ServerService : IServerService
 
     public async Task<ChannelDto> CreateChannelAsync(int serverId, CreateChannelDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         if (dto.CategoryId.HasValue)
         {
@@ -308,7 +313,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+                throw NotFoundCategory();
             }
         }
 
@@ -333,18 +338,14 @@ public class ServerService : IServerService
 
     public async Task<ChannelDto> UpdateChannelAsync(int serverId, int channelId, UpdateChannelDto dto, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var channel = await _context.Channels
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
+            throw NotFoundChannel();
         }
 
         if (dto.CategoryId.HasValue)
@@ -354,7 +355,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
+                throw NotFoundCategory();
             }
         }
 
@@ -373,18 +374,14 @@ public class ServerService : IServerService
 
     public async Task<bool> DeleteChannelAsync(int serverId, int channelId, int userId)
     {
-        var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
-        if (!isOwner)
-        {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
-        }
+        await EnsureOwnerAsync(serverId, userId);
 
         var channel = await _context.Channels
             .FirstOrDefaultAsync(ch => ch.Id == channelId && ch.ServerId == serverId);
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
+            throw NotFoundChannel();
         }
 
         _context.Channels.Remove(channel);
