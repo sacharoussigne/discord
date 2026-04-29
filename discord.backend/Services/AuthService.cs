@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Discord.Data;
+using Discord.Errors;
 using Discord.Mapping;
 using Discord.Models;
 using Discord.Models.DTOs;
@@ -26,7 +27,7 @@ public class AuthService : IAuthService
     {
         if (await _context.Users.AsNoTracking().AnyAsync(u => u.Email == registerDto.Email || u.Username == registerDto.Username))
         {
-            throw new InvalidOperationException("Un utilisateur avec cet email ou nom d'utilisateur existe déjà");
+            throw new ApiException(StatusCodes.Status400BadRequest, "Bad request.", ErrorCodes.Auth.UserAlreadyExists, "User already exists.");
         }
 
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(registerDto.Password);
@@ -53,12 +54,12 @@ public class AuthService : IAuthService
 
         if (user == null)
         {
-            throw new UnauthorizedAccessException("Email/Username ou mot de passe incorrect");
+            throw new ApiException(StatusCodes.Status401Unauthorized, "Unauthorized.", ErrorCodes.Auth.InvalidCredentials, "Invalid credentials.");
         }
 
         if (!BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
         {
-            throw new UnauthorizedAccessException("Email/Username ou mot de passe incorrect");
+            throw new ApiException(StatusCodes.Status401Unauthorized, "Unauthorized.", ErrorCodes.Auth.InvalidCredentials, "Invalid credentials.");
         }
 
         return await GenerateTokensAsync(user);
@@ -70,7 +71,7 @@ public class AuthService : IAuthService
 
         if (user == null || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
         {
-            throw new UnauthorizedAccessException("Refresh token invalide ou expiré");
+            throw new ApiException(StatusCodes.Status401Unauthorized, "Unauthorized.", ErrorCodes.Auth.RefreshTokenInvalid, "Refresh token is invalid or expired.");
         }
 
         return await GenerateTokensAsync(user);
@@ -82,7 +83,7 @@ public class AuthService : IAuthService
 
         if (user == null)
         {
-            return false;
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Auth.RefreshTokenNotFound, "Refresh token not found.");
         }
 
         user.RefreshToken = null;
@@ -158,7 +159,8 @@ public class AuthService : IAuthService
 
     public async Task<UserDto> GetUserByIdAsync(int userId)
     {
-        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId) ?? throw new InvalidOperationException("Utilisateur non trouvé");
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId)
+            ?? throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.UserNotFound, "User not found.");
 
         return await _context.Users
             .AsNoTracking()

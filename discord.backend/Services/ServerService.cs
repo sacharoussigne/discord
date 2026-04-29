@@ -52,7 +52,7 @@ public class ServerService : IServerService
 
         if (server is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Server not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
         }
 
         return server;
@@ -92,12 +92,12 @@ public class ServerService : IServerService
         var server = await _context.Servers.FirstOrDefaultAsync(s => s.Id == serverId);
         if (server is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Server not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
         }
 
         if (server.OwnerId != userId)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         server.Name = dto.Name;
@@ -120,12 +120,12 @@ public class ServerService : IServerService
 
         if (server is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Server not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ServerNotFound, "Server not found.");
         }
 
         if (server.OwnerId != userId)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         // Delete ServerUser links first, then delete the server
@@ -142,7 +142,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         return await _context.ServerCategories
@@ -158,7 +158,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var category = await _context.ServerCategories
@@ -167,7 +167,7 @@ public class ServerService : IServerService
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Category not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
         }
 
         return await _context.ServerCategories
@@ -182,7 +182,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var category = new ServerCategory
@@ -208,7 +208,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var category = await _context.ServerCategories
@@ -216,7 +216,7 @@ public class ServerService : IServerService
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Category not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
         }
 
         category.Name = dto.Name;
@@ -236,7 +236,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var category = await _context.ServerCategories
@@ -244,7 +244,7 @@ public class ServerService : IServerService
 
         if (category == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Category not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
         }
 
         _context.ServerCategories.Remove(category);
@@ -258,7 +258,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         return await _context.Channels
@@ -274,7 +274,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var channel = await _context.Channels
@@ -283,7 +283,7 @@ public class ServerService : IServerService
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Channel not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         return await _context.Channels
@@ -298,7 +298,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         if (dto.CategoryId.HasValue)
@@ -308,7 +308,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Category not found.");
+                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
             }
         }
 
@@ -336,7 +336,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var channel = await _context.Channels
@@ -344,7 +344,7 @@ public class ServerService : IServerService
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Channel not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         if (dto.CategoryId.HasValue)
@@ -354,7 +354,7 @@ public class ServerService : IServerService
 
             if (!categoryExists)
             {
-                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Category not found.");
+                throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.CategoryNotFound, "Category not found.");
             }
         }
 
@@ -376,7 +376,7 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var channel = await _context.Channels
@@ -384,7 +384,7 @@ public class ServerService : IServerService
 
         if (channel == null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Channel not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         _context.Channels.Remove(channel);
@@ -398,7 +398,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var channelExists = await _context.Channels
@@ -406,7 +406,7 @@ public class ServerService : IServerService
 
         if (!channelExists)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Channel not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         return await _context.Chats
@@ -422,7 +422,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
@@ -436,7 +436,7 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Message not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
         return await _context.Chats
@@ -451,7 +451,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var senderUsername = await _context.Users
@@ -465,7 +465,7 @@ public class ServerService : IServerService
 
         if (channel is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Channel not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.ChannelNotFound, "Channel not found.");
         }
 
         var chat = new Chat
@@ -497,7 +497,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
@@ -511,7 +511,7 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Message not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
         chat.Content = dto.Content;
@@ -535,7 +535,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         var chat = await _context.Chats
@@ -548,7 +548,7 @@ public class ServerService : IServerService
 
         if (chat is null)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "Message not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.MessageNotFound, "Message not found.");
         }
 
         _context.Chats.Remove(chat);
@@ -562,7 +562,7 @@ public class ServerService : IServerService
         var isMember = await IsUserMemberOfServerAsync(serverId, userId);
         if (!isMember)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotMember);
         }
 
         return await _context.ServerUsers
@@ -579,13 +579,13 @@ public class ServerService : IServerService
         var isOwner = await IsUserOwnerOfServerAsync(serverId, userId);
         if (!isOwner)
         {
-            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.");
+            throw new ApiException(StatusCodes.Status403Forbidden, "Forbidden.", ErrorCodes.Servers.NotOwner);
         }
 
         var userExists = await _context.Users.AnyAsync(u => u.Id == targetUserId);
         if (!userExists)
         {
-            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", "User not found.");
+            throw new ApiException(StatusCodes.Status404NotFound, "Not found.", ErrorCodes.Servers.UserNotFound, "User not found.");
         }
 
         var alreadyMember = await _context.ServerUsers

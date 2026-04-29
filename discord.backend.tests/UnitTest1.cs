@@ -23,6 +23,23 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task Login_WithInvalidCredentials_ReturnsUnauthorizedProblemDetailsCode()
+    {
+        using var client = factory.CreateClient();
+
+        var payload = JsonSerializer.Serialize(new { emailOrUsername = "nope", password = "nope" });
+        using var response = await client.PostAsync(
+            "/api/auth/login",
+            new StringContent(payload, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+        var body = await response.Content.ReadAsStringAsync();
+        var problem = JsonSerializer.Deserialize<ProblemDetailsResponse>(body, JsonOptions);
+        Assert.Equal("AUTH_INVALID_CREDENTIALS", problem?.Code);
+    }
+
+    [Fact]
     public async Task Register_CreateServer_ThenListServers_WritesToDatabase()
     {
         using var client = factory.CreateClient();
@@ -54,6 +71,10 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
 
         using var response = await client.GetAsync("/api/servers/999999");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var body = await response.Content.ReadAsStringAsync();
+        var problem = JsonSerializer.Deserialize<ProblemDetailsResponse>(body, JsonOptions);
+        Assert.Equal("SERVER_NOT_FOUND", problem?.Code);
     }
 
     [Fact]
@@ -82,6 +103,10 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
             new StringContent(JsonSerializer.Serialize(new { name = "Hacked" }), Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.Forbidden, updateResponse.StatusCode);
+
+        var body = await updateResponse.Content.ReadAsStringAsync();
+        var problem = JsonSerializer.Deserialize<ProblemDetailsResponse>(body, JsonOptions);
+        Assert.Equal("SERVER_NOT_OWNER", problem?.Code);
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -110,5 +135,14 @@ public class AuthEndpointsTests(DiscordWebApplicationFactory factory) : IClassFi
     private sealed class ServerResponse
     {
         public int Id { get; set; }
+    }
+
+    private sealed class ProblemDetailsResponse
+    {
+        public string? Title { get; set; }
+        public int? Status { get; set; }
+        public string? Detail { get; set; }
+        public string? Code { get; set; }
+        public string? TraceId { get; set; }
     }
 }

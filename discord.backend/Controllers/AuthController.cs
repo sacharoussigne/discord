@@ -10,12 +10,10 @@ namespace Discord.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
-    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IAuthService authService, ILogger<AuthController> logger)
+    public AuthController(IAuthService authService)
     {
         _authService = authService;
-        _logger = logger;
     }
 
     /// <summary>
@@ -33,20 +31,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<TokenResponseDto>> Register([FromBody] RegisterDto registerDto)
     {
-        try
-        {
-            var result = await _authService.RegisterAsync(registerDto);
-            return Ok(result);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request.", detail: ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erreur lors de l'enregistrement");
-            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
-        }
+        var result = await _authService.RegisterAsync(registerDto);
+        return Ok(result);
     }
 
     /// <summary>
@@ -64,20 +50,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<TokenResponseDto>> Login([FromBody] LoginDto loginDto)
     {
-        try
-        {
-            var result = await _authService.LoginAsync(loginDto);
-            return Ok(result);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erreur lors de la connexion");
-            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
-        }
+        var result = await _authService.LoginAsync(loginDto);
+        return Ok(result);
     }
 
     /// <summary>
@@ -95,20 +69,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<TokenResponseDto>> RefreshToken([FromBody] RefreshTokenDto refreshTokenDto)
     {
-        try
-        {
-            var result = await _authService.RefreshTokenAsync(refreshTokenDto.RefreshToken);
-            return Ok(result);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erreur lors du rafraîchissement du token");
-            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
-        }
+        var result = await _authService.RefreshTokenAsync(refreshTokenDto.RefreshToken);
+        return Ok(result);
     }
 
     /// <summary>
@@ -128,20 +90,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> RevokeToken([FromBody] RefreshTokenDto refreshTokenDto)
     {
-        try
-        {
-            var result = await _authService.RevokeTokenAsync(refreshTokenDto.RefreshToken);
-            if (result)
-            {
-                return Ok(new { message = "Token révoqué avec succès" });
-            }
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Bad request.", detail: "Invalid token.");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Erreur lors de la révocation du token");
-            return Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
-        }
+        await _authService.RevokeTokenAsync(refreshTokenDto.RefreshToken);
+        return NoContent();
     }
 
     /// <summary>
@@ -183,34 +133,15 @@ public class AuthController : ControllerBase
         // If this action is reached, the token has already been validated by JWT middleware
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-        if (userId == null)
+        if (userId == null) return Unauthorized();
+
+        var user = await _authService.GetUserByIdAsync(int.Parse(userId));
+
+        return Ok(new
         {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: "User not found.");
-        }
-
-        try
-        {
-            var user = await _authService.GetUserByIdAsync(int.Parse(userId));
-
-            var userDto = new UserDto
-            {
-                Id = user.Id,
-                Username = user.Username,
-                Email = user.Email,
-                CreatedAt = user.CreatedAt
-            };
-
-            return Ok(new
-            {
-                IsSuccess = true,
-                User = userDto
-            });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Unauthorized.", detail: ex.Message);
-        }
-
+            IsSuccess = true,
+            User = user
+        });
 
     }
 }

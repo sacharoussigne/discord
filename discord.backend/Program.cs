@@ -57,14 +57,14 @@ app.UseExceptionHandler(exceptionHandlerApp =>
             return;
         }
 
-        var (statusCode, title, detail) = exceptionHandlerFeature.Error switch
+        var (statusCode, title, code, detail) = exceptionHandlerFeature.Error switch
         {
-            ApiException apiException => (apiException.StatusCode, apiException.Title, apiException.Message),
-            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized.", exceptionHandlerFeature.Error.Message),
-            KeyNotFoundException => (StatusCodes.Status404NotFound, "Not found.", exceptionHandlerFeature.Error.Message),
-            InvalidOperationException => (StatusCodes.Status400BadRequest, "Bad request.", exceptionHandlerFeature.Error.Message),
-            ArgumentException => (StatusCodes.Status400BadRequest, "Bad request.", exceptionHandlerFeature.Error.Message),
-            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
+            ApiException apiException => (apiException.StatusCode, apiException.Title, apiException.Code, apiException.Message),
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized.", ErrorCodes.Unauthorized, exceptionHandlerFeature.Error.Message),
+            KeyNotFoundException => (StatusCodes.Status404NotFound, "Not found.", ErrorCodes.NotFound, exceptionHandlerFeature.Error.Message),
+            InvalidOperationException => (StatusCodes.Status400BadRequest, "Bad request.", ErrorCodes.BadRequest, exceptionHandlerFeature.Error.Message),
+            ArgumentException => (StatusCodes.Status400BadRequest, "Bad request.", ErrorCodes.BadRequest, exceptionHandlerFeature.Error.Message),
+            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", ErrorCodes.InternalError, null)
         };
 
         var problemDetails = new ProblemDetails
@@ -75,6 +75,7 @@ app.UseExceptionHandler(exceptionHandlerApp =>
         };
 
         problemDetails.Extensions["traceId"] = context.TraceIdentifier;
+        problemDetails.Extensions["code"] = code;
         if (isDevelopment)
         {
             problemDetails.Extensions["errorType"] = exceptionHandlerFeature.Error.GetType().FullName;
