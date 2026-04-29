@@ -12,7 +12,10 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
-        if (error.status === 401) {
+        const isAuthRequest = req.url.includes('/api/auth/');
+        const isAlreadyOnSignin = router.url.startsWith('/auth/signin');
+
+        if (error.status === 401 && !isAuthRequest && !isAlreadyOnSignin) {
           auth.logout();
           router.navigate(['/auth/signin']);
         }
