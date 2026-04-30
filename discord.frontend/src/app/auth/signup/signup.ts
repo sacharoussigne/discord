@@ -1,13 +1,21 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+type ProblemDetails = {
+  title?: string;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string[]>;
+};
 
 @Component({
   selector: 'app-signup',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './signup.html',
   styleUrl: './signup.scss',
 })
@@ -31,10 +39,20 @@ export class Signup {
           this.router.navigate(['/']);
         },
         error: (errorResponse) => {
-          console.log(errorResponse);
-          const err = errorResponse?.error ?? {};
-          if (err.message) {
-            this.generalError.set(err.message);
+          console.error(errorResponse);
+          const err: ProblemDetails =
+            errorResponse instanceof HttpErrorResponse
+              ? (errorResponse.error ?? {})
+              : (errorResponse?.error ?? {});
+
+          if (err.code === 'AUTH_USER_ALREADY_EXISTS') {
+            this.generalError.set('Un compte existe déjà avec cet e-mail ou ce nom d’utilisateur.');
+          } else if (err.detail) {
+            this.generalError.set(err.detail);
+          } else if (err.title) {
+            this.generalError.set(err.title);
+          } else {
+            this.generalError.set('Une erreur est survenue.');
           }
 
           const rawFieldErrors = err.errors || {};

@@ -1,12 +1,20 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+type ProblemDetails = {
+  title?: string;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string[]>;
+};
 
 @Component({
   selector: 'app-signin',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './signin.html',
   styleUrl: './signin.scss',
 })
@@ -30,9 +38,19 @@ export class Signin {
         },
         error: (errorResponse) => {
           console.error(errorResponse);
-          const err = errorResponse?.error ?? {};
-          if (err.message) {
-            this.generalError.set(err.message);
+          const err: ProblemDetails =
+            errorResponse instanceof HttpErrorResponse
+              ? (errorResponse.error ?? {})
+              : (errorResponse?.error ?? {});
+
+          if (err.code === 'AUTH_INVALID_CREDENTIALS') {
+            this.generalError.set('Identifiants invalides.');
+          } else if (err.detail) {
+            this.generalError.set(err.detail);
+          } else if (err.title) {
+            this.generalError.set(err.title);
+          } else {
+            this.generalError.set('Une erreur est survenue.');
           }
 
           const rawFieldErrors = err.errors || {};
