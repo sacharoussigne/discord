@@ -18,6 +18,15 @@ type ChannelCategory = ChannelCategoryModel & {
   channels: Channel[];
 };
 
+type ContextMenuTarget =
+  | { kind: 'list' }
+  | { kind: 'category'; categoryId: number; categoryName: string }
+  | { kind: 'channel'; channelId: number; channelName: string; categoryId: number | null };
+
+type DeleteTarget =
+  | { kind: 'category'; categoryId: number; categoryName: string }
+  | { kind: 'channel'; channelId: number; channelName: string };
+
 @Component({
   selector: 'app-channels',
   standalone: true,
@@ -54,6 +63,10 @@ export class Channels implements OnInit {
   contextMenuOpen = false;
   contextMenuX = 0;
   contextMenuY = 0;
+  contextMenuTarget = signal<ContextMenuTarget>({ kind: 'list' });
+
+  isDeleteModalOpen = signal<boolean>(false);
+  deleteTarget = signal<DeleteTarget | null>(null);
 
   constructor(
     private serverService: ServerService,
@@ -295,6 +308,36 @@ export class Channels implements OnInit {
 
     this.contextMenuX = event.clientX;
     this.contextMenuY = event.clientY;
+    this.contextMenuTarget.set({ kind: 'list' });
+    this.contextMenuOpen = true;
+  }
+
+  onCategoryContextMenu(event: MouseEvent, category: ChannelCategory): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.contextMenuX = event.clientX;
+    this.contextMenuY = event.clientY;
+    this.contextMenuTarget.set({
+      kind: 'category',
+      categoryId: category.id,
+      categoryName: category.name,
+    });
+    this.contextMenuOpen = true;
+  }
+
+  onChannelContextMenu(event: MouseEvent, channel: Channel): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.contextMenuX = event.clientX;
+    this.contextMenuY = event.clientY;
+    this.contextMenuTarget.set({
+      kind: 'channel',
+      channelId: channel.id,
+      channelName: channel.name,
+      categoryId: channel.categoryId ?? null,
+    });
     this.contextMenuOpen = true;
   }
 
@@ -303,6 +346,44 @@ export class Channels implements OnInit {
   }
 
   getContextMenuItems() {
+    const target = this.contextMenuTarget();
+
+    if (target.kind === 'category') {
+      return [
+        {
+          label: 'Créer un salon',
+          action: () => {
+            this.openCreateChannelModal(target.categoryId);
+          },
+        },
+        {
+          label: this.isOwner()
+            ? 'Supprimer la catégorie'
+            : 'Supprimer la catégorie (propriétaire uniquement)',
+          disabled: !this.isOwner(),
+          variant: 'danger' as const,
+          action: () => {
+            this.openDeleteCategoryModal(target.categoryId, target.categoryName);
+          },
+        },
+      ];
+    }
+
+    if (target.kind === 'channel') {
+      return [
+        {
+          label: this.isOwner()
+            ? 'Supprimer le salon'
+            : 'Supprimer le salon (propriétaire uniquement)',
+          disabled: !this.isOwner(),
+          variant: 'danger' as const,
+          action: () => {
+            this.openDeleteChannelModal(target.channelId, target.channelName);
+          },
+        },
+      ];
+    }
+
     return [
       {
         label: 'Créer un salon',
@@ -317,6 +398,117 @@ export class Channels implements OnInit {
         },
       },
     ];
+  }
+
+  openDeleteCategoryModal(categoryId: number, categoryName: string): void {
+    this.deleteTarget.set({ kind: 'category', categoryId, categoryName });
+    this.isDeleteModalOpen.set(true);
+  }
+
+  openDeleteChannelModal(channelId: number, channelName: string): void {
+    this.deleteTarget.set({ kind: 'channel', channelId, channelName });
+    this.isDeleteModalOpen.set(true);
+  }
+
+  closeDeleteModal(): void {
+    this.isDeleteModalOpen.set(false);
+    this.deleteTarget.set(null);
+  }
+
+  confirmDelete(): void {
+    const target = this.deleteTarget();
+    if (!target) return;
+
+    if (target.kind === 'category') {
+      this.deleteCategory(target.categoryId);
+      return;
+    }
+
+    this.deleteChannel(target.channelId);
+  }
+
+  private deleteCategory(categoryId: number): void {
+    const serverId = this.serverId();
+    if (!serverId) return;
+
+    this.serverService.deleteCategory(serverId, categoryId).subscribe({
+      next: () => {
+        const categories = this.categories();
+        const toDelete = categories.find((c) => c.id === categoryId);
+        if (!toDelete) {
+          this.categories.set(categories);
+          this.closeDeleteModal();
+          return;
+        }
+
+        const movedChannels = toDelete.channels.map((ch) => ({
+          ...ch,
+          categoryId: null,
+        }));
+
+        this.rootChannels.set([...this.rootChannels(), ...movedChannels]);
+        this.categories.set(categories.filter((c) => c.id !== categoryId));
+        this.closeDeleteModal();
+      },
+      error: (error) => {
+        console.error('Error while deleting category', error);
+      },
+    });
+  }
+
+  private deleteChannel(channelId: number): void {
+    const serverId = this.serverId();
+    if (!serverId) return;
+
+    this.serverService.deleteChannel(serverId, channelId).subscribe({
+      next: () => {
+        const rootChannels = this.rootChannels();
+        const rootIndex = rootChannels.findIndex((c) => c.id === channelId);
+        if (rootIndex >= 0) {
+          this.rootChannels.set(rootChannels.filter((c) => c.id !== channelId));
+        } else {
+          const categories = this.categories();
+          for (const category of categories) {
+            const idx = category.channels.findIndex((c) => c.id === channelId);
+            if (idx >= 0) {
+              category.channels = category.channels.filter((c) => c.id !== channelId);
+              this.categories.set([...categories]);
+              break;
+            }
+          }
+        }
+
+        const current = this.currentChannelId();
+        if (current === channelId) {
+          const nextChannelId = this.getFirstAvailableChannelId();
+          if (nextChannelId != null) {
+            this.navigateToChannel(nextChannelId);
+          } else {
+            this.router.navigate(['/servers', serverId]);
+          }
+        }
+
+        this.closeDeleteModal();
+      },
+      error: (error) => {
+        console.error('Error while deleting channel', error);
+      },
+    });
+  }
+
+  private getFirstAvailableChannelId(): number | null {
+    const root = this.rootChannels();
+    if (root.length > 0) {
+      return root[0].id;
+    }
+
+    for (const category of this.categories()) {
+      if (category.channels.length > 0) {
+        return category.channels[0].id;
+      }
+    }
+
+    return null;
   }
 
   @HostListener('document:click')

@@ -6,6 +6,8 @@
                     <button
                         type="button"
                         class="contextMenu__button"
+                        [class.contextMenu__button--danger]="item.variant === 'danger'"
+                        [disabled]="!!item.disabled"
                         (click)="handleItemClick(item, $event)"
                     >
                         {{ item.label }}

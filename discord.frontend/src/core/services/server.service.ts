@@ -58,6 +58,16 @@ export class ServerService {
     );
   }
 
+  deleteCategory(serverId: string, categoryId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/${serverId}/categories/${categoryId}`,
+    );
+  }
+
+  deleteChannel(serverId: string, channelId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${serverId}/channels/${channelId}`);
+  }
+
   getChats(serverId: string, channelId: string): Observable<Chat[]> {
     return this.http.get<Chat[]>(
       `${this.baseUrl}/${serverId}/channels/${channelId}/chats`,

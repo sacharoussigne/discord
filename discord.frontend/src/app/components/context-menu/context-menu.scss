@@ -31,12 +31,26 @@
     border-radius: 2px;
     transition: background-color 0.1s ease, color 0.1s ease;
 
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
     &:hover {
         background-color: var(--brand);
         color: var(--text-0);
     }
 
+    &:hover:disabled {
+        background-color: transparent;
+        color: var(--text-2);
+    }
+
     &:active {
         background-color: var(--brand-hover);
     }
+}
+
+.contextMenu__button--danger {
+    color: var(--danger, #ed4245);
 }

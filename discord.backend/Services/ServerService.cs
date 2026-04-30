@@ -264,6 +264,16 @@ public class ServerService : IServerService
             throw NotFoundCategory();
         }
 
+        var channels = await _context.Channels
+            .Where(ch => ch.ServerId == serverId && ch.CategoryId == categoryId)
+            .ToListAsync();
+
+        foreach (var channel in channels)
+        {
+            channel.CategoryId = null;
+            channel.UpdatedAt = DateTime.UtcNow;
+        }
+
         _context.ServerCategories.Remove(category);
         await _context.SaveChangesAsync();
 

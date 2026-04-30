@@ -37,6 +37,7 @@
                         <li
                             class="channels__item"
                             [class.channels__item--active]="channel.id === currentChannelId()"
+                            (contextmenu)="onChannelContextMenu($event, channel)"
                         >
                         <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
                             <span class="channels__itemHash">#</span>
@@ -51,7 +52,7 @@
     
             @for (category of categories(); track category.id) {
                 <section class="channels__category">
-                    <div class="channels__categoryHeaderWrapper">
+                    <div class="channels__categoryHeaderWrapper" (contextmenu)="onCategoryContextMenu($event, category)">
                         <button class="channels__categoryHeader" type="button">
                             <app-icon class="channels__categoryChevron" name="mdi:chevron-down" [size]="16"></app-icon>
                             <span class="channels__categoryName">{{ category.name }}</span>
@@ -71,6 +72,7 @@
                             <li
                                 class="channels__item"
                                 [class.channels__item--active]="channel.id === currentChannelId()"
+                                (contextmenu)="onChannelContextMenu($event, channel)"
                             >
                         <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
                             <span class="channels__itemHash">#</span>
@@ -146,6 +148,36 @@
                 </button>
                 <button type="button" class="channelModal__confirm" (click)="confirmCreateCategory()">
                     Créer
+                </button>
+            </div>
+        </app-modal>
+
+        <app-modal
+            [open]="isDeleteModalOpen()"
+            [title]="deleteTarget()?.kind === 'category' ? 'Supprimer la catégorie' : 'Supprimer le salon'"
+            (closed)="closeDeleteModal()"
+        >
+            <div modal-body>
+                @if (deleteTarget(); as target) {
+                    @if (target.kind === 'category') {
+                        <div>
+                            Tu es sur le point de supprimer la catégorie <strong>{{ target.categoryName }}</strong>.
+                            Les salons qu'elle contient seront déplacés hors catégorie.
+                        </div>
+                    } @else {
+                        <div>
+                            Tu es sur le point de supprimer le salon <strong>#{{ target.channelName }}</strong>.
+                        </div>
+                    }
+                }
+            </div>
+
+            <div modal-footer>
+                <button type="button" class="channelModal__cancel" (click)="closeDeleteModal()">
+                    Annuler
+                </button>
+                <button type="button" class="channelModal__confirm" (click)="confirmDelete()">
+                    Supprimer
                 </button>
             </div>
         </app-modal>

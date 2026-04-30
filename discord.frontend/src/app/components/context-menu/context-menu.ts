@@ -4,6 +4,8 @@ import { Component, EventEmitter, Input, Output, HostListener } from '@angular/c
 export interface ContextMenuItem {
   label: string;
   action: () => void;
+  disabled?: boolean;
+  variant?: 'default' | 'danger';
 }
 
 @Component({
@@ -77,6 +79,9 @@ export class ContextMenu {
 
   handleItemClick(item: ContextMenuItem, event: Event) {
     event.stopPropagation();
+    if (item.disabled) {
+      return;
+    }
     item.action();
     this.close();
   }
