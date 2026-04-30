@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Server } from '../../core/classes/server.model';
 import { Server as ServerComponent } from './server/server';
 import { Icon } from '../components/icon/icon';
@@ -17,6 +18,8 @@ import { Router } from '@angular/router';
   styleUrl: './servers.scss',
 })
 export class Servers implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+
   servers = signal<Server[]>([]);
 
   isCreateModalOpen = false;
@@ -30,16 +33,32 @@ export class Servers implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.serversService.getServers().subscribe({
+    this.serversService
+      .getServers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (s) => {
-        console.log(s);
-        const newServers: Server[] = s.map(server => ({...server, image: '/serverLogo.png'}));
-        this.servers.set(newServers);
+        this.servers.set(s.map((server) => this.normalizeServer(server)));
       },
       error: (err) => {
         console.error('Error while loading servers', err);
       },
     });
+
+    this.serversService.serverUpdated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((updated) => {
+        const normalized = this.normalizeServer(updated);
+        this.servers.update((servers) =>
+          servers.map((s) => (s.id === normalized.id ? { ...s, ...normalized } : s)),
+        );
+      });
+
+    this.serversService.serverDeleted$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((deletedId) => {
+        this.servers.update((servers) => servers.filter((s) => s.id !== deletedId));
+      });
   }
 
   openCreateModal() {
@@ -64,11 +83,7 @@ export class Servers implements OnInit {
 
     this.serversService.createServer(name).subscribe({
       next: (server) => {
-        const created: Server = {
-          ...server,
-          image: '/serverLogo.png',
-        };
-
+        const created = this.normalizeServer(server);
         this.servers.update((servers) => [...servers, created]);
         this.closeCreateModal();
       },
@@ -92,5 +107,10 @@ export class Servers implements OnInit {
 
   navigateToServer(serverId: string) {
     this.router.navigate(['/servers', serverId]);
+  }
+
+  private normalizeServer(server: Server): Server {
+    const image = server.image?.trim() ? server.image : '/serverLogo.png';
+    return { ...server, image };
   }
 }

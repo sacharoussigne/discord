@@ -25,6 +25,8 @@ public static class ErrorCodes
         public const string UserNotFound = "USER_NOT_FOUND";
         public const string NotOwner = "SERVER_NOT_OWNER";
         public const string NotMember = "SERVER_NOT_MEMBER";
+        public const string InvalidImage = "SERVER_INVALID_IMAGE";
+        public const string ImageTooLarge = "SERVER_IMAGE_TOO_LARGE";
     }
 }
 

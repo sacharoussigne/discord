@@ -10,6 +10,14 @@ namespace Discord.Services;
 public class ServerService : IServerService
 {
     private readonly AppDbContext _context;
+    private const long MaxServerImageBytes = 1_048_576;
+    private static readonly HashSet<string> AllowedServerImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif"
+    };
 
     public ServerService(AppDbContext context)
     {
@@ -88,6 +96,7 @@ public class ServerService : IServerService
                 {
                     Id = s.Id,
                     Name = s.Name,
+                    Image = s.Image,
                     OwnerId = s.OwnerId,
                     CreatedAt = s.CreatedAt,
                     UpdatedAt = s.UpdatedAt
@@ -141,6 +150,59 @@ public class ServerService : IServerService
         if (server.OwnerId != userId) throw ForbiddenNotOwner();
 
         server.Name = dto.Name;
+        server.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return await _context.Servers
+            .AsNoTracking()
+            .Where(s => s.Id == server.Id)
+            .Select(DtoMappings.ServerToDto)
+            .FirstAsync();
+    }
+
+    public async Task<ServerDto> UploadServerImageAsync(int serverId, IFormFile file, int userId)
+    {
+        var server = await _context.Servers.FirstOrDefaultAsync(s => s.Id == serverId);
+        if (server is null)
+        {
+            throw NotFoundServer();
+        }
+
+        if (server.OwnerId != userId) throw ForbiddenNotOwner();
+
+        if (file is null || file.Length <= 0)
+        {
+            throw new ApiException(
+                StatusCodes.Status400BadRequest,
+                "Bad request.",
+                ErrorCodes.Servers.InvalidImage,
+                "File is required.");
+        }
+
+        if (file.Length > MaxServerImageBytes)
+        {
+            throw new ApiException(
+                StatusCodes.Status400BadRequest,
+                "Bad request.",
+                ErrorCodes.Servers.ImageTooLarge,
+                $"Image must be <= {MaxServerImageBytes} bytes.");
+        }
+
+        if (string.IsNullOrWhiteSpace(file.ContentType) || !AllowedServerImageContentTypes.Contains(file.ContentType))
+        {
+            throw new ApiException(
+                StatusCodes.Status400BadRequest,
+                "Bad request.",
+                ErrorCodes.Servers.InvalidImage,
+                "Unsupported image type.");
+        }
+
+        await using var ms = new MemoryStream(capacity: (int)file.Length);
+        await file.CopyToAsync(ms);
+        var base64 = Convert.ToBase64String(ms.ToArray());
+
+        server.Image = $"data:{file.ContentType};base64,{base64}";
         server.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();

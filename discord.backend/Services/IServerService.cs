@@ -8,6 +8,7 @@ public interface IServerService
     Task<ServerDto> GetServerByIdAsync(int serverId, int userId);
     Task<ServerDto> CreateServerAsync(CreateServerDto dto, int ownerId);
     Task<ServerDto> UpdateServerAsync(int serverId, UpdateServerDto dto, int userId);
+    Task<ServerDto> UploadServerImageAsync(int serverId, IFormFile file, int userId);
     Task<bool> DeleteServerAsync(int serverId, int userId);
     Task<IEnumerable<ServerCategoryDto>> GetCategoriesForServerAsync(int serverId, int userId);
     Task<ServerCategoryDto> GetCategoryByIdAsync(int serverId, int categoryId, int userId);

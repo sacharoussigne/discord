@@ -20,6 +20,7 @@ public static class DtoMappings
         {
             Id = s.Id,
             Name = s.Name,
+            Image = s.Image,
             OwnerId = s.OwnerId,
             CreatedAt = s.CreatedAt,
             UpdatedAt = s.UpdatedAt

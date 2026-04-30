@@ -1,0 +1,214 @@
+:host ::ng-deep .modal {
+  width: 760px;
+  max-width: calc(100% - 32px);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+:host ::ng-deep .modal__header {
+  margin-bottom: 0;
+  padding: 20px 20px 0;
+}
+
+:host ::ng-deep .modal__title {
+  font-size: 20px;
+}
+
+:host ::ng-deep .modal__body {
+  margin-top: 0;
+  padding: 16px 0 0;
+}
+
+:host ::ng-deep .modal__footer {
+  margin-top: 0;
+  padding: 16px 20px;
+  background: var(--bg-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.serverSettings {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  min-height: 420px;
+  max-height: min(560px, calc(100vh - 220px));
+}
+
+.serverSettings__sidebar {
+  background: var(--bg-1);
+  border-right: 1px solid var(--border-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.serverSettings__tab {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: #35373c;
+    color: var(--text-0);
+  }
+}
+
+.serverSettings__tab--active {
+  background: #404249;
+  color: var(--text-0);
+}
+
+.serverSettings__tab--danger {
+  color: #ed4245;
+
+  &:hover {
+    background: rgba(237, 66, 69, 0.18);
+    color: #ffb4b6;
+  }
+}
+
+.serverSettings__content {
+  background: var(--bg-0);
+  padding: 0 20px 16px;
+  overflow: auto;
+  min-width: 0;
+}
+
+.serverSettings__sectionTitle {
+  font-weight: 700;
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.serverSettings__sectionTitle--danger {
+  color: #ed4245;
+}
+
+.serverSettings__row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.serverSettings__iconBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.serverSettings__icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.serverSettings__iconActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.serverSettings__button {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-2);
+  color: var(--text-1);
+  cursor: pointer;
+  font-weight: 600;
+  transition: filter 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.serverSettings__button--ghost {
+  background: transparent;
+}
+
+.serverSettings__fields {
+  min-width: 0;
+}
+
+.serverSettings__label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.serverSettings__input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  background: #1e1f22;
+  color: var(--text-0);
+  outline: none;
+
+  &:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand) 60%, transparent 40%);
+  }
+}
+
+.serverSettings__fieldError {
+  margin: 8px 0 0;
+  color: #ed4245;
+  font-size: 12px;
+}
+
+.serverSettings__error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: rgba(237, 66, 69, 0.12);
+  border: 1px solid rgba(237, 66, 69, 0.3);
+  color: #ffd4d5;
+}
+
+.serverSettings__dangerText {
+  margin: 0 0 12px;
+  color: var(--text-2);
+}
+
+.serverSettings__hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.serverSettingsFooter__danger {
+  background-color: var(--danger);
+
+  &:hover:not([disabled]) {
+    background-color: color-mix(in oklab, var(--danger) 88%, #000 12%);
+  }
+}
+

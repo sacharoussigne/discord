@@ -90,6 +90,23 @@ public class ServersController : ControllerBase
     }
 
     /// <summary>
+    /// Uploads a server image (icon) for a server owned by the current user.
+    /// </summary>
+    [HttpPost("{id:int}/image")]
+    [RequestSizeLimit(1_048_576)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 1_048_576)]
+    [ProducesResponseType(typeof(ServerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ServerDto>> UploadServerImage(int id, [FromForm] IFormFile file)
+    {
+        var userId = GetCurrentUserId();
+        var server = await _serverService.UploadServerImageAsync(id, file, userId);
+
+        return Ok(server);
+    }
+
+    /// <summary>
     /// Deletes a server owned by the current user.
     /// </summary>
     [HttpDelete("{id:int}")]

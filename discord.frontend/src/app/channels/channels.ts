@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Modal } from '../components/modal/modal';
 import { ContextMenu } from '../components/context-menu/context-menu';
 import { Icon } from '../components/icon/icon';
+import { ServerSettings } from '../server-settings/server-settings';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChannelCategory as ChannelCategoryModel } from '../../core/classes/server-category.model';
 import { Channel } from '../../core/classes/channel.model';
@@ -34,7 +35,7 @@ type RenameTarget =
 @Component({
   selector: 'app-channels',
   standalone: true,
-  imports: [CommonModule, FormsModule, Modal, ContextMenu, Icon],
+  imports: [CommonModule, FormsModule, Modal, ContextMenu, Icon, ServerSettings],
   templateUrl: './channels.html',
   styleUrl: './channels.scss',
 })
@@ -45,9 +46,10 @@ export class Channels implements OnInit {
   collapsedCategoryIds = signal<Set<number>>(new Set());
 
   currentChannelId = signal<number | null>(null);
-  private serverId = signal<string | null>(null);
+  serverId = signal<string | null>(null);
   rootChannels = signal<Channel[]>([]);
   serverName = signal<string>('');
+  serverImage = signal<string>('');
   isOwner = signal<boolean>(false);
 
   isCreateChannelModalOpen = signal<boolean>(false);
@@ -57,6 +59,7 @@ export class Channels implements OnInit {
   createCategoryId: number | null = null;
 
   isServerMenuOpen = signal<boolean>(false);
+  isServerSettingsOpen = signal<boolean>(false);
 
   isAddMemberModalOpen = signal<boolean>(false);
   availableUsers = signal<User[]>([]);
@@ -100,6 +103,7 @@ export class Channels implements OnInit {
             this.categories.set([]);
             this.rootChannels.set([]);
             this.serverName.set('');
+            this.serverImage.set('');
             this.isOwner.set(false);
           }
         }),
@@ -116,6 +120,7 @@ export class Channels implements OnInit {
       .subscribe({
         next: ({ server, categories, channels }) => {
           this.serverName.set(server.name);
+          this.serverImage.set(server.image ?? '');
 
           const currentUser = this.authService.user();
           this.isOwner.set(!!currentUser && currentUser.id === server.ownerId);
@@ -163,6 +168,34 @@ export class Channels implements OnInit {
   onServerNameClick(event: MouseEvent): void {
     event.stopPropagation();
     this.isServerMenuOpen.set(!this.isServerMenuOpen());
+  }
+
+  openServerSettings(): void {
+    if (!this.isOwner()) return;
+    this.isServerMenuOpen.set(false);
+    this.isServerSettingsOpen.set(true);
+  }
+
+  closeServerSettings(): void {
+    this.isServerSettingsOpen.set(false);
+  }
+
+  onServerUpdated(server: { name: string; image?: string }): void {
+    if (server.name) {
+      this.serverName.set(server.name);
+    }
+    if (server.image != null) {
+      this.serverImage.set(server.image);
+    }
+    this.closeServerSettings();
+  }
+
+  onServerDeleted(): void {
+    const serverId = this.serverId();
+    this.closeServerSettings();
+    if (serverId) {
+      this.router.navigate(['/servers']);
+    }
   }
 
   openCreateChannelModal(categoryId: number | null = null): void {

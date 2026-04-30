@@ -1,0 +1,144 @@
+<app-modal
+  [open]="open"
+  title="Paramètres du serveur"
+  subtitle="Gère ton serveur."
+  (closed)="close()"
+>
+  <div modal-body>
+    <div class="serverSettings">
+      <aside class="serverSettings__sidebar">
+        <button
+          type="button"
+          class="serverSettings__tab"
+          [class.serverSettings__tab--active]="activeTab() === 'overview'"
+          (click)="onTabClick('overview')"
+        >
+          Vue d'ensemble
+        </button>
+
+        <button
+          type="button"
+          class="serverSettings__tab serverSettings__tab--danger"
+          [class.serverSettings__tab--active]="activeTab() === 'delete'"
+          (click)="onTabClick('delete')"
+        >
+          Supprimer le serveur
+        </button>
+      </aside>
+
+      <section class="serverSettings__content">
+        @if (generalError()) {
+          <div class="serverSettings__error">
+            {{ generalError() }}
+          </div>
+        }
+
+        @if (activeTab() === 'overview') {
+          <div class="serverSettings__sectionTitle">Vue d'ensemble</div>
+
+          <div class="serverSettings__row">
+            <div class="serverSettings__iconBlock">
+              <img class="serverSettings__icon" [src]="getDisplayedImage()" alt="Server icon" />
+              <div class="serverSettings__iconActions">
+                <input
+                  #fileInput
+                  type="file"
+                  hidden
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  (change)="onFileSelected($event)"
+                />
+
+                <button
+                  type="button"
+                  class="serverSettings__button"
+                  (click)="onPickFileClick(fileInput)"
+                  [disabled]="isSaving()"
+                >
+                  Changer l'icône
+                </button>
+
+                <button
+                  type="button"
+                  class="serverSettings__button serverSettings__button--ghost"
+                  (click)="clearSelectedFile()"
+                  [disabled]="isSaving() || !selectedFile()"
+                >
+                  Retirer la sélection
+                </button>
+              </div>
+            </div>
+
+            <div class="serverSettings__fields">
+              <label class="serverSettings__label">
+                NOM DU SERVEUR
+                <input
+                  type="text"
+                  class="serverSettings__input"
+                  [ngModel]="editedName()"
+                  (ngModelChange)="editedName.set($event)"
+                  placeholder="Mon super serveur"
+                  (keydown.enter)="$event.preventDefault(); saveOverview()"
+                />
+                @if (nameError()) {
+                  <p class="serverSettings__fieldError">
+                    {{ nameError() }}
+                  </p>
+                }
+              </label>
+
+              @if (imageError()) {
+                <p class="serverSettings__fieldError">
+                  {{ imageError() }}
+                </p>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="serverSettings__sectionTitle serverSettings__sectionTitle--danger">
+            Supprimer le serveur
+          </div>
+
+          <p class="serverSettings__dangerText">
+            Cette action est irréversible. Tous les salons et messages associés seront supprimés.
+          </p>
+
+          <label class="serverSettings__label">
+            CONFIRMATION
+            <input
+              type="text"
+              class="serverSettings__input"
+              [ngModel]="deleteConfirmName()"
+              (ngModelChange)="deleteConfirmName.set($event)"
+              [placeholder]="'Tape ' + (serverName || 'le nom du serveur')"
+            />
+            <p class="serverSettings__hint">
+              Tape exactement <strong>{{ serverName }}</strong> pour confirmer.
+            </p>
+          </label>
+        }
+      </section>
+    </div>
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="channelModal__cancel" (click)="close()" [disabled]="isSaving()">
+      Annuler
+    </button>
+
+    @if (activeTab() === 'overview') {
+      <button type="button" class="channelModal__confirm" (click)="saveOverview()" [disabled]="isSaving()">
+        Enregistrer
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="channelModal__confirm serverSettingsFooter__danger"
+        (click)="confirmDelete()"
+        [disabled]="isSaving() || !canDelete()"
+      >
+        Supprimer définitivement
+      </button>
+    }
+  </div>
+</app-modal>
+

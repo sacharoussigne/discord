@@ -17,6 +17,20 @@
                         <button
                             type="button"
                             class="channels__serverMenuItem"
+                            (click)="openServerSettings()"
+                        >
+                            Paramètres du serveur
+                        </button>
+                    } @else {
+                        <div class="channels__serverMenuItem channels__serverMenuItem--disabled">
+                            Paramètres du serveur (propriétaire uniquement)
+                        </div>
+                    }
+
+                    @if (isOwner()) {
+                        <button
+                            type="button"
+                            class="channels__serverMenuItem"
                             (click)="openAddMemberModal()"
                         >
                             Ajouter un membre
@@ -95,12 +109,6 @@
         </div>
     
         <div class="channels__footer">
-            <button class="channels__ctaButton" type="button" (click)="openCreateChannelModal()">
-                <span class="channels__ctaPlus">
-                    <app-icon name="mdi:plus" [size]="14"></app-icon>
-                </span>
-                <span class="channels__ctaLabel">Créer</span>
-            </button>
         </div>
     
         <app-modal
@@ -262,6 +270,16 @@
                 </button>
             </div>
         </app-modal>
+
+        <app-server-settings
+            [open]="isServerSettingsOpen()"
+            [serverId]="serverId()"
+            [serverName]="serverName()"
+            [serverImage]="serverImage()"
+            (closed)="closeServerSettings()"
+            (updated)="onServerUpdated($event)"
+            (deleted)="onServerDeleted()"
+        ></app-server-settings>
     
         <app-context-menu
             [open]="contextMenuOpen"
