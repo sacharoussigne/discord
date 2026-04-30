@@ -2,12 +2,10 @@
     position: fixed;
     z-index: 1000;
     min-width: 200px;
-    background-color: #1e1f22;
-    border-radius: 4px;
-    box-shadow:
-        0 8px 16px rgba(0, 0, 0, 0.45),
-        0 0 0 1px rgba(0, 0, 0, 0.6);
-    padding: 4px;
+    background-color: var(--bg-2);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-popover);
+    padding: var(--space-1);
 }
 
 .contextMenu__list {
@@ -25,20 +23,20 @@
     border: none;
     outline: none;
     background: transparent;
-    padding: 8px 12px;
+    padding: var(--space-2) var(--space-3);
     text-align: left;
-    color: #dbdee1;
+    color: var(--text-2);
     font-size: 14px;
     cursor: pointer;
     border-radius: 2px;
     transition: background-color 0.1s ease, color 0.1s ease;
 
     &:hover {
-        background-color: #5865f2;
-        color: #ffffff;
+        background-color: var(--brand);
+        color: var(--text-0);
     }
 
     &:active {
-        background-color: #4752c4;
+        background-color: var(--brand-hover);
     }
 }

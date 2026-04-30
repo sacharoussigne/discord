@@ -13,7 +13,7 @@
     width: 260px;
     max-width: 420px;
     height: 100%;
-    background-color: #2b2d31;
+    background-color: var(--bg-1);
     border-inline-start: 1px solid color-mix(
         in oklab,
         hsl(240 calc(1 * 4%) 60.784% / 0.12) 100%,
@@ -33,7 +33,7 @@
     padding: 0 12px;
     display: flex;
     align-items: center;
-    border-bottom: 1px solid #1f2124;
+    border-bottom: 1px solid var(--border-subtle);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
     position: relative;
 }
@@ -44,7 +44,7 @@
     padding: 8px 10px;
     border-radius: 4px;
     background-color: transparent;
-    color: #f2f3f5;
+    color: var(--text-1);
     font-size: 14px;
     font-weight: 600;
     display: flex;
@@ -58,7 +58,7 @@
 
     &:hover {
         background-color: #35373c;
-        color: #ffffff;
+        color: var(--text-0);
     }
 }
 
@@ -69,8 +69,14 @@
 }
 
 .channels__serverNameChevron {
-    font-size: 12px;
     opacity: 0.8;
+    display: inline-flex;
+    transition: transform 0.15s ease;
+    transform-origin: center;
+}
+
+.channels__serverNameChevron--open {
+    transform: rotate(180deg);
 }
 
 .channels__serverMenu {
@@ -78,12 +84,10 @@
     top: 44px;
     left: 8px;
     min-width: calc(100% - 24px);
-    background-color: #111214;
-    border-radius: 4px;
+    background-color: var(--bg-3);
+    border-radius: var(--radius-sm);
     padding: 4px 0;
-    box-shadow:
-        0 8px 16px rgba(0, 0, 0, 0.24),
-        0 0 0 1px rgba(0, 0, 0, 0.6);
+    box-shadow: var(--shadow-popover);
     z-index: 5;
 }
 
@@ -95,25 +99,25 @@
     padding: 8px 10px;
     text-align: left;
     font-size: 14px;
-    color: #dbdee1;
+    color: var(--text-2);
     cursor: pointer;
     display: flex;
     align-items: center;
     gap: 8px;
 
     &:hover {
-        background-color: #5865f2;
-        color: #ffffff;
+        background-color: var(--brand);
+        color: var(--text-0);
     }
 }
 
 .channels__serverMenuItem--disabled {
     cursor: default;
-    color: #80848e;
+    color: var(--text-muted-2);
 
     &:hover {
         background-color: transparent;
-        color: #80848e;
+        color: var(--text-muted-2);
     }
 }
 
@@ -153,19 +157,20 @@
     align-items: center;
     gap: 4px;
     cursor: pointer;
-    color: #949ba4;
+    color: var(--text-muted);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 
     &:hover {
-        color: #dbdee1;
+        color: var(--text-2);
     }
 }
 
 .channels__categoryChevron {
-    font-size: 10px;
+    display: inline-flex;
+    opacity: 0.9;
 }
 
 .channels__categoryName {
@@ -187,11 +192,11 @@
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.1s ease, color 0.1s ease;
-    color: #949ba4;
+    color: var(--text-muted);
     border-radius: 2px;
 
     &:hover {
-        color: #dbdee1;
+        color: var(--text-2);
         background-color: #35373c;
     }
 
@@ -201,9 +206,7 @@
 }
 
 .channels__categoryAddIcon {
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1;
+    display: inline-flex;
 }
 
 .channels__items {
@@ -249,7 +252,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    color: #949ba4;
+    color: var(--text-muted);
     font-size: 14px;
     cursor: pointer;
     transition:
@@ -258,7 +261,7 @@
 
     &:hover {
         background-color: #35373c;
-        color: #f2f3f5;
+        color: var(--text-1);
     }
 }
 
@@ -279,7 +282,7 @@
     padding: 1px 6px;
     border-radius: 999px;
     background-color: #f23f43;
-    color: #ffffff;
+    color: var(--text-0);
     font-size: 12px;
     font-weight: 600;
     text-align: center;
@@ -293,12 +296,12 @@
 
     .channels__itemButton {
         background-color: #404249;
-        color: #ffffff;
+        color: var(--text-0);
     }
 }
 
 .channels__item--unread:not(.channels__item--active) .channels__itemName {
-    color: #f2f3f5;
+    color: var(--text-1);
     font-weight: 600;
 }
 
@@ -315,15 +318,15 @@
 
 .channels__footer {
     padding: 8px 12px 12px;
-    border-top: 1px solid #1f2124;
+    border-top: 1px solid var(--border-subtle);
 }
 
 .channels__ctaButton {
     width: 100%;
     border: none;
     outline: none;
-    background-color: #313338;
-    color: #f2f3f5;
+    background-color: var(--bg-0);
+    color: var(--text-1);
     font-size: 14px;
     font-weight: 500;
     padding: 8px 10px;
@@ -338,7 +341,7 @@
 
     &:hover {
         background-color: #3a3c43;
-        color: #ffffff;
+        color: var(--text-0);
     }
 }
 
@@ -349,8 +352,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background-color: #23a559;
-    color: #ffffff;
+    background-color: var(--success);
+    color: var(--text-0);
     font-size: 14px;
     font-weight: 700;
 }
@@ -386,78 +389,4 @@
 
 .channelModal__typeLabel {
     flex: 1;
-}
-
-.channelModal__label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #b9bbbe;
-    margin-top: 4px;
-}
-
-.channelModal__input {
-    padding: 10px 12px;
-    border-radius: 4px;
-    border: 1px solid #1f2023;
-    background-color: #1e1f22;
-    color: #f2f3f5;
-    font-size: 14px;
-    outline: none;
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease,
-        background-color 0.15s ease;
-}
-
-.channelModal__input::placeholder {
-    color: #72767d;
-}
-
-.channelModal__input:focus {
-    border-color: #5865f2;
-    box-shadow: 0 0 0 1px #5865f2;
-}
-
-.channelModal__cancel {
-    border: none;
-    outline: none;
-    background: transparent;
-    color: #b9bbbe;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 8px 12px;
-}
-
-.channelModal__cancel:hover {
-    text-decoration: underline;
-}
-
-.channelModal__confirm {
-    border: none;
-    outline: none;
-    background-color: #5865f2;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 16px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition:
-        background-color 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.05s ease;
-}
-
-.channelModal__confirm:hover {
-    background-color: #4752c4;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
-}
-
-.channelModal__confirm:active {
-    transform: translateY(1px);
-    box-shadow: none;
 }

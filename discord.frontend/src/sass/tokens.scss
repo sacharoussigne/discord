@@ -1,0 +1,49 @@
+:root {
+  /* Colors */
+  --bg-0: #313338; /* main background */
+  --bg-1: #2b2d31; /* side panels */
+  --bg-2: #1e1f22; /* popovers/inputs */
+  --bg-3: #111214; /* menus */
+
+  --text-0: #ffffff;
+  --text-1: #f2f3f5;
+  --text-2: #dbdee1;
+  --text-muted: #949ba4;
+  --text-muted-2: #80848e;
+
+  --border-subtle: #1f2124;
+  --border-strong: rgba(0, 0, 0, 0.6);
+
+  --brand: #5865f2;
+  --brand-hover: #4752c4;
+  --focus: #00a8fc;
+
+  --success: #23a559;
+  --danger: #ed4245;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Elevation */
+  --shadow-popover:
+    0 8px 16px rgba(0, 0, 0, 0.24),
+    0 0 0 1px var(--border-strong);
+  --shadow-modal:
+    0 8px 16px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--border-strong);
+
+  /* Focus */
+  --focus-ring: 0 0 0 2px color-mix(in oklab, var(--focus) 75%, transparent);
+}
+

@@ -32,8 +32,8 @@
     border-radius: 50%;
     border: none;
     outline: none;
-    background-color: #313338;
-    color: #23a559;
+    background-color: var(--bg-0);
+    color: var(--success);
     font-size: 1.6rem;
     font-weight: 600;
     cursor: pointer;
@@ -48,104 +48,7 @@
 
 .server--create:hover .serverCreateButton {
     border-radius: 30%;
-    background-color: #23a559;
-    color: #ffffff;
+    background-color: var(--success);
+    color: var(--text-0);
 }
 
-.serverModal__error {
-    margin-bottom: 12px;
-    padding: 10px 12px;
-    border-radius: 4px;
-    border-left: 4px solid #ed4245;
-    background-color: #2b2d31;
-    color: #f2f3f5;
-    font-size: 14px;
-    text-transform: initial;
-}
-
-.serverModal__label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #b9bbbe;
-}
-
-.serverModal__input {
-    padding: 10px 12px;
-    border-radius: 4px;
-    border: 1px solid #1f2023;
-    background-color: #1e1f22;
-    color: #f2f3f5;
-    font-size: 14px;
-    outline: none;
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease,
-        background-color 0.15s ease;
-}
-
-.serverModal__input::placeholder {
-    color: #72767d;
-}
-
-.serverModal__input:focus {
-    border-color: #5865f2;
-    box-shadow: 0 0 0 1px #5865f2;
-}
-
-.serverModal__footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.serverModal__cancel {
-    border: none;
-    outline: none;
-    background: transparent;
-    color: #b9bbbe;
-    font-size: 14px;
-    cursor: pointer;
-    padding: 8px 12px;
-}
-
-.serverModal__cancel:hover {
-    text-decoration: underline;
-}
-
-.serverModal__confirm {
-    border: none;
-    outline: none;
-    background-color: #5865f2;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 16px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition:
-        background-color 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.05s ease;
-}
-
-.serverModal__confirm:hover {
-    background-color: #4752c4;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
-}
-
-.serverModal__confirm:active {
-    transform: translateY(1px);
-    box-shadow: none;
-}
-
-.serverModal__fieldError {
-    margin-top: 4px;
-    font-size: 12px;
-    color: #ed4245;
-    text-transform: initial;
-}

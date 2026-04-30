@@ -4,9 +4,16 @@
     align-items: center;
     gap: 8px;
     justify-content: center;
-    min-height: 32px;
-    padding-inline-end: 12px;
+    height: 100%;
+    padding: 0 16px;
     position: relative;
-    background-color: #2c2d32;
-    color: #fff;
+    background-color: var(--bg-0);
+    color: var(--text-1);
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 1px solid color-mix(
+        in oklab,
+        hsl(240 calc(1 * 4%) 60.784% / 0.12) 100%,
+        hsl(0 0% 0% / 0.12) 0%
+    );
 }
