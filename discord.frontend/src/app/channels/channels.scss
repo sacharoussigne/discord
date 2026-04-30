@@ -171,6 +171,12 @@
 .channels__categoryChevron {
     display: inline-flex;
     opacity: 0.9;
+    transition: transform 0.15s ease;
+    transform-origin: center;
+}
+
+.channels__categoryChevron--collapsed {
+    transform: rotate(-90deg);
 }
 
 .channels__categoryName {

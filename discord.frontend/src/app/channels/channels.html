@@ -53,8 +53,13 @@
             @for (category of categories(); track category.id) {
                 <section class="channels__category">
                     <div class="channels__categoryHeaderWrapper" (contextmenu)="onCategoryContextMenu($event, category)">
-                        <button class="channels__categoryHeader" type="button">
-                            <app-icon class="channels__categoryChevron" name="mdi:chevron-down" [size]="16"></app-icon>
+                        <button class="channels__categoryHeader" type="button" (click)="toggleCategory(category.id)">
+                            <app-icon
+                                class="channels__categoryChevron"
+                                [class.channels__categoryChevron--collapsed]="isCategoryCollapsed(category.id)"
+                                name="mdi:chevron-down"
+                                [size]="16"
+                            ></app-icon>
                             <span class="channels__categoryName">{{ category.name }}</span>
                         </button>
                         <button
@@ -67,22 +72,24 @@
                         </button>
                     </div>
     
-                    <ul class="channels__items">
-                        @for (channel of category.channels; track channel.id) {
-                            <li
-                                class="channels__item"
-                                [class.channels__item--active]="channel.id === currentChannelId()"
-                                (contextmenu)="onChannelContextMenu($event, channel)"
-                            >
-                        <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
-                            <span class="channels__itemHash">#</span>
-                            <span class="channels__itemName">
-                                {{ channel.name }}
-                            </span>
-                        </button>
-                            </li>
-                        }
-                    </ul>
+                    @if (!isCategoryCollapsed(category.id)) {
+                        <ul class="channels__items">
+                            @for (channel of category.channels; track channel.id) {
+                                <li
+                                    class="channels__item"
+                                    [class.channels__item--active]="channel.id === currentChannelId()"
+                                    (contextmenu)="onChannelContextMenu($event, channel)"
+                                >
+                            <button class="channels__itemButton" type="button" (click)="navigateToChannel(channel.id)">
+                                <span class="channels__itemHash">#</span>
+                                <span class="channels__itemName">
+                                    {{ channel.name }}
+                                </span>
+                            </button>
+                                </li>
+                            }
+                        </ul>
+                    }
                 </section>
             }
         </div>

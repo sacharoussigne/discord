@@ -42,6 +42,7 @@ export class Channels implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   categories = signal<ChannelCategory[]>([]);
+  collapsedCategoryIds = signal<Set<number>>(new Set());
 
   currentChannelId = signal<number | null>(null);
   private serverId = signal<string | null>(null);
@@ -332,6 +333,20 @@ export class Channels implements OnInit {
       categoryName: category.name,
     });
     this.contextMenuOpen = true;
+  }
+
+  toggleCategory(categoryId: number): void {
+    const next = new Set(this.collapsedCategoryIds());
+    if (next.has(categoryId)) {
+      next.delete(categoryId);
+    } else {
+      next.add(categoryId);
+    }
+    this.collapsedCategoryIds.set(next);
+  }
+
+  isCategoryCollapsed(categoryId: number): boolean {
+    return this.collapsedCategoryIds().has(categoryId);
   }
 
   onChannelContextMenu(event: MouseEvent, channel: Channel): void {
