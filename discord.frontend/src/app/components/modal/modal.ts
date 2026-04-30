@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-modal',
@@ -15,6 +15,12 @@ export class Modal {
   @Input() backdropClosable = true;
 
   @Output() closed = new EventEmitter<void>();
+
+  @HostListener('document:keydown.escape')
+  onEscapeKeydown() {
+    if (!this.open) return;
+    this.closed.emit();
+  }
 
   onBackdropClick() {
     if (!this.backdropClosable) return;

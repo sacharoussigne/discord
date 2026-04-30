@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Icon } from '../components/icon/icon';
@@ -29,6 +30,8 @@ interface Message {
   styleUrl: './server-chat.scss',
 })
 export class ServerChat implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+
   channelId = signal<string | null>(null);
   serverId = signal<string | null>(null);
   channel = signal<Channel | null>(null);
@@ -64,6 +67,14 @@ export class ServerChat implements OnInit {
         });
       }
     });
+
+    this.serverService.channelRenamed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ serverId, channelId, name }) => {
+        if (this.serverId() !== serverId) return;
+        if (this.channelId() !== String(channelId)) return;
+        this.channelName.set(name);
+      });
   }
 
   toggleMembers(): void {

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { Channel } from '../classes/channel.model';
 import { ChannelCategory } from '../classes/server-category.model';
 import { Chat } from '../classes/chat.model';
@@ -13,6 +13,13 @@ import { environment } from '../../environments/environment';
 })
 export class ServerService {
   private readonly baseUrl = `${environment.apiBaseUrl}/api/servers`;
+
+  private readonly channelRenamedSubject = new Subject<{
+    serverId: string;
+    channelId: number;
+    name: string;
+  }>();
+  readonly channelRenamed$ = this.channelRenamedSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
@@ -56,6 +63,37 @@ export class ServerService {
       `${this.baseUrl}/${serverId}/channels`,
       payload,
     );
+  }
+
+  updateCategory(
+    serverId: string,
+    categoryId: number,
+    payload: { name: string },
+  ): Observable<ChannelCategory> {
+    return this.http.put<ChannelCategory>(
+      `${this.baseUrl}/${serverId}/categories/${categoryId}`,
+      payload,
+    );
+  }
+
+  updateChannel(
+    serverId: string,
+    channelId: number,
+    payload: { name: string; categoryId: number | null },
+  ): Observable<Channel> {
+    return this.http
+      .put<Channel>(`${this.baseUrl}/${serverId}/channels/${channelId}`, payload)
+      .pipe(
+        tap({
+          next: (updated) => {
+            this.channelRenamedSubject.next({
+              serverId,
+              channelId: updated.id,
+              name: updated.name,
+            });
+          },
+        }),
+      );
   }
 
   deleteCategory(serverId: string, categoryId: number): Observable<void> {

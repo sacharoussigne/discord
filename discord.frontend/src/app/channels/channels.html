@@ -110,6 +110,7 @@
                         class="channelModal__input"
                         [(ngModel)]="createChannelName"
                         placeholder="super-salon"
+                        (keydown.enter)="$event.preventDefault(); confirmCreateChannel()"
                     />
                 </label>
             </div>
@@ -138,6 +139,7 @@
                         class="channelModal__input"
                         [(ngModel)]="createCategoryName"
                         placeholder="Ma catégorie"
+                        (keydown.enter)="$event.preventDefault(); confirmCreateCategory()"
                     />
                 </label>
             </div>
@@ -178,6 +180,34 @@
                 </button>
                 <button type="button" class="channelModal__confirm" (click)="confirmDelete()">
                     Supprimer
+                </button>
+            </div>
+        </app-modal>
+
+        <app-modal
+            [open]="isRenameModalOpen()"
+            [title]="renameTarget()?.kind === 'category' ? 'Renommer la catégorie' : 'Renommer le salon'"
+            (closed)="closeRenameModal()"
+        >
+            <div modal-body>
+                <label class="channelModal__label">
+                    NOM
+                    <input
+                        type="text"
+                        class="channelModal__input"
+                        [(ngModel)]="renameName"
+                        [placeholder]="renameTarget()?.kind === 'category' ? 'Ma catégorie' : 'super-salon'"
+                        (keydown.enter)="$event.preventDefault(); confirmRename()"
+                    />
+                </label>
+            </div>
+
+            <div modal-footer>
+                <button type="button" class="channelModal__cancel" (click)="closeRenameModal()">
+                    Annuler
+                </button>
+                <button type="button" class="channelModal__confirm" (click)="confirmRename()">
+                    Renommer
                 </button>
             </div>
         </app-modal>

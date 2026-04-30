@@ -27,6 +27,10 @@ type DeleteTarget =
   | { kind: 'category'; categoryId: number; categoryName: string }
   | { kind: 'channel'; channelId: number; channelName: string };
 
+type RenameTarget =
+  | { kind: 'category'; categoryId: number; categoryName: string }
+  | { kind: 'channel'; channelId: number; channelName: string; categoryId: number | null };
+
 @Component({
   selector: 'app-channels',
   standalone: true,
@@ -67,6 +71,10 @@ export class Channels implements OnInit {
 
   isDeleteModalOpen = signal<boolean>(false);
   deleteTarget = signal<DeleteTarget | null>(null);
+
+  isRenameModalOpen = signal<boolean>(false);
+  renameTarget = signal<RenameTarget | null>(null);
+  renameName = '';
 
   constructor(
     private serverService: ServerService,
@@ -358,6 +366,15 @@ export class Channels implements OnInit {
         },
         {
           label: this.isOwner()
+            ? 'Renommer la catégorie'
+            : 'Renommer la catégorie (propriétaire uniquement)',
+          disabled: !this.isOwner(),
+          action: () => {
+            this.openRenameCategoryModal(target.categoryId, target.categoryName);
+          },
+        },
+        {
+          label: this.isOwner()
             ? 'Supprimer la catégorie'
             : 'Supprimer la catégorie (propriétaire uniquement)',
           disabled: !this.isOwner(),
@@ -371,6 +388,15 @@ export class Channels implements OnInit {
 
     if (target.kind === 'channel') {
       return [
+        {
+          label: this.isOwner()
+            ? 'Renommer le salon'
+            : 'Renommer le salon (propriétaire uniquement)',
+          disabled: !this.isOwner(),
+          action: () => {
+            this.openRenameChannelModal(target.channelId, target.channelName, target.categoryId);
+          },
+        },
         {
           label: this.isOwner()
             ? 'Supprimer le salon'
@@ -398,6 +424,88 @@ export class Channels implements OnInit {
         },
       },
     ];
+  }
+
+  openRenameCategoryModal(categoryId: number, categoryName: string): void {
+    this.renameTarget.set({ kind: 'category', categoryId, categoryName });
+    this.renameName = categoryName;
+    this.isRenameModalOpen.set(true);
+  }
+
+  openRenameChannelModal(
+    channelId: number,
+    channelName: string,
+    categoryId: number | null,
+  ): void {
+    this.renameTarget.set({ kind: 'channel', channelId, channelName, categoryId });
+    this.renameName = channelName;
+    this.isRenameModalOpen.set(true);
+  }
+
+  closeRenameModal(): void {
+    this.isRenameModalOpen.set(false);
+    this.renameTarget.set(null);
+    this.renameName = '';
+  }
+
+  confirmRename(): void {
+    const trimmed = this.renameName.trim();
+    if (!trimmed) return;
+
+    const target = this.renameTarget();
+    const serverId = this.serverId();
+    if (!target || !serverId) return;
+
+    if (target.kind === 'category') {
+      this.serverService
+        .updateCategory(serverId, target.categoryId, { name: trimmed })
+        .subscribe({
+          next: () => {
+            const categories = this.categories();
+            const category = categories.find((c) => c.id === target.categoryId);
+            if (category) {
+              category.name = trimmed;
+              this.categories.set([...categories]);
+            }
+            this.closeRenameModal();
+          },
+          error: (error) => {
+            console.error('Error while renaming category', error);
+          },
+        });
+      return;
+    }
+
+    this.serverService
+      .updateChannel(serverId, target.channelId, {
+        name: trimmed,
+        categoryId: target.categoryId,
+      })
+      .subscribe({
+        next: () => {
+          const rootChannels = this.rootChannels();
+          const rootChannel = rootChannels.find((c) => c.id === target.channelId);
+          if (rootChannel) {
+            rootChannel.name = trimmed;
+            this.rootChannels.set([...rootChannels]);
+          } else {
+            const categories = this.categories();
+            for (const category of categories) {
+              const channel = category.channels.find((c) => c.id === target.channelId);
+              if (channel) {
+                channel.name = trimmed;
+                this.categories.set([...categories]);
+                break;
+              }
+            }
+          }
+
+          this.closeRenameModal();
+        },
+        error: (error) => {
+          console.error('Error while renaming channel', error);
+        },
+      });
   }
 
   openDeleteCategoryModal(categoryId: number, categoryName: string): void {
